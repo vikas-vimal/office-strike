@@ -201,7 +201,7 @@ async function enter(status: HTMLElement, connect: () => Promise<Link>, waiting:
     show('pause');
   } catch (error) {
     console.warn(error);
-    posthog.logger.error('room entry failed', { entry: entry.kind, reason: error instanceof JoinError ? 'join_error' : 'start_error' });
+    posthog.logger.error('room entry failed', { entry: entry.kind, reason: error instanceof JoinError ? error.code : 'start_error' });
     // `code` says which way a join failed, such as a browser hiding its address or not finding the host
     posthog.capture('room_entry_failed', { entry: entry.kind, ...entry.properties, reason: error instanceof JoinError ? 'join_error' : 'start_error', code: error instanceof JoinError ? error.code : undefined });
     status.textContent = error instanceof JoinError ? error.message : 'Could not start the game. Please try again.';
@@ -238,7 +238,7 @@ byId('join').addEventListener('click', () => {
   const waiting = gate.touch()
     ? 'Joining. Use the host’s Wi-Fi, and tap Allow if asked about your local network.'
     : 'Joining. Click Allow if your browser asks about your local network.';
-  void enter(status, () => joinRoom(code), waiting, { kind: 'join', properties: { room_code: code } }).then(() => {
+  void enter(status, () => joinRoom(code), waiting, { kind: 'join', properties: {} }).then(() => {
     if (!game) return;
     joinedCode = code;
     byId('room').textContent = `Room ${code}`;
