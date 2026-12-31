@@ -35,3 +35,32 @@ it.each([
   s.deliver({ t: 'error', reason });
   expect(await s.result).toMatchObject({ code: reason, message });
 });
+
+const address = (ip: string) => `candidate:1 1 udp 1 ${ip} 5000 typ host`;
+/** a join in which the host's offer arrives and is answered, but the link never comes up */
+async function unreached(own: string[], host: string[], iceConnectionState: RTCIceConnectionState) {
+  let deliver: (m: ServerSignal) => void = () => {};
+  const signaling: Signaling = { send: vi.fn(), onMessage: (fn) => { deliver = fn; }, close: vi.fn() };
+  const peer = {
+    iceConnectionState, close: vi.fn(), onicecandidate: null as ((e: { candidate: unknown }) => void) | null,
+    setRemoteDescription: async () => {}, createAnswer: async () => ({}), setLocalDescription: async () => {}, addIceCandidate: async () => {},
+    localDescription: { toJSON: () => ({ type: 'answer', sdp: '' }) },
+  };
+  const result = connectToHost({ timeoutMs: 10_000, createPeer: () => peer as unknown as RTCPeerConnection, signaling }).catch((e: JoinError) => e);
+  deliver({ t: 'signal', from: 'host', data: { sdp: { type: 'offer', sdp: '' } } });
+  for (const ip of host) deliver({ t: 'signal', from: 'host', data: { candidate: { candidate: address(ip) } } });
+  for (const ip of own) peer.onicecandidate!({ candidate: { candidate: address(ip), toJSON: () => ({}) } });
+  await vi.advanceTimersByTimeAsync(10_000);
+  return result;
+}
+
+it('says this browser is hiding its address when it gave the host none on the local network', async () => {
+  expect(await unreached([], ['192.168.1.9'], 'new')).toMatchObject({ code: 'hidden_address' });
+});
+it('says the host is hiding its address when the host gave none', async () => {
+  expect(await unreached(['192.168.1.20'], [], 'new')).toMatchObject({ code: 'host_hidden' });
+});
+it('says the host was not found when no check ever left, and keeps the plain message once checks were tried', async () => {
+  expect(await unreached(['192.168.1.20'], ['192.168.1.9'], 'new')).toMatchObject({ code: 'host_not_found' });
+  expect(await unreached(['192.168.1.20'], ['192.168.1.9'], 'failed')).toMatchObject({ code: 'other_network' });
+});

@@ -12,6 +12,12 @@ npm run e2e                       # needs: npx playwright install chromium
 Layout: `src/core` game rules (no DOM or network), `src/content` weapons and maps,
 `src/net` WebRTC, `src/host` host game, `src/bots` bot players, `src/client` screen and controls, `signal` room codes.
 
+When a join never links up, the message says which side to fix (`src/net/clientPeer.ts`): this browser gave
+the host no local address, the host gave none, or the host's address could not be found on the network. The
+first two are a browser told to hide its address, which Brave offers in its settings (WebRTC IP handling
+policy); the third is a browser kept off the local network by the system or a firewall. The same word goes
+to PostHog as `code` on `room_entry_failed`.
+
 Bots: with a difficulty chosen in Create room, the match is kept at 10 players (`BOT_FILL` in
 `src/core/constants.ts`) and a person who joins takes a bot's place. More than 10 people can still join, up
 to `MAX_PLAYERS`. A bot gets the same snapshot as a

@@ -5,10 +5,12 @@ export const PEER_CONFIG: RTCConfiguration = { iceServers: [] };
 export const FAST = 'fast'; // inputs and snapshots: may lose packets
 export const SAFE = 'safe'; // everything else
 
-export function sendCandidates(peer: RTCPeerConnection, to: string, signaling: Signaling): void {
+/** `sent` hears each local address that goes to the other side */
+export function sendCandidates(peer: RTCPeerConnection, to: string, signaling: Signaling, sent?: () => void): void {
   peer.onicecandidate = ({ candidate }) => {
     if (candidate && isLocalCandidate(candidate.candidate)) {
       signaling.send({ t: 'signal', to, data: { candidate: candidate.toJSON() } });
+      sent?.();
     }
   };
 }
