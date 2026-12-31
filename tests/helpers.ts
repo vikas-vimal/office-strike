@@ -7,5 +7,5 @@ export const flatMap: MapDef = {
 };
 
 export const cmd = (over: Partial<InputCmd> = {}): InputCmd => ({
-  seq: 1, moveX: 0, moveZ: 0, yaw: 0, pitch: 0, sprint: false, crouch: false, fire: false, aim: false, reload: false, slot: 0, item: '', toss: false, grenade: '', use: false, jump: false, viewTimeMs: 0, ...over,
+  seq: 1, moveX: 0, moveZ: 0, yaw: 0, pitch: 0, sprint: false, crouch: false, prone: false, fire: false, aim: false, reload: false, slot: 0, item: '', toss: false, grenade: '', use: false, jump: false, viewTimeMs: 0, ...over,
 });

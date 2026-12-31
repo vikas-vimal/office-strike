@@ -224,6 +224,7 @@ export function createInput(canvas: HTMLCanvasElement, startSlot: number, gate: 
         moveZ: stick ? stick.moveZ : axis('forward', 'back'),
         sprint: stick ? stick.sprint : !held('walk'), // running is the normal pace
         crouch: held('crouch'),
+        prone: held('prone'),
         fire,
         aim: sighting(),
         reload,

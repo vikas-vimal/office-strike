@@ -7,6 +7,7 @@ export const ICONS = {
   aim: svg('<circle cx="12" cy="12" r="7.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
   jump: svg('<path d="M6 12l6-6 6 6M6 18l6-6 6 6"/>'),
   crouch: svg('<path d="M6 6l6 6 6-6M6 12l6 6 6-6"/>'),
+  prone: svg('<circle cx="6" cy="13" r="2.500"/><path d="M11 14h10M3 18h18"/>'),
   reload: svg('<path d="M19 9a7.5 7.5 0 1 0 .5 5"/><path d="M20 4v5h-5"/>'),
   frag: svg('<circle cx="12" cy="14.5" r="6.5"/><path d="M9.500 8.500V5h5v3.500M14.500 5.500l4 1.500v4"/>'),
   flash: svg('<path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.500 3.500M15.500 15.500L19 19M19 5l-3.500 3.500M8.500 15.500L5 19"/><circle cx="12" cy="12" r="2.500"/>'),

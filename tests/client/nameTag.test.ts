@@ -15,6 +15,11 @@ describe('where the name is drawn', () => {
     expect(headSpot(feet, false).y).toBeGreaterThan(2 + 1.8);
     expect(headSpot(feet, true).y).toBeCloseTo(headSpot(feet, false).y - 0.6);
   });
+  it('sits just above the body of a prone player, lower than a crouched one', () => {
+    const feet = { x: 0, y: 2, z: -10 };
+    expect(headSpot(feet, false, true).y).toBeCloseTo(2 + 0.7 + 0.25);
+    expect(headSpot(feet, false, true).y).toBeLessThan(headSpot(feet, true).y);
+  });
   it('is in the middle of the screen for a point straight ahead', () => {
     expect(screenSpot(camera(), { x: 0, y: 1.6, z: -10 }, 1000, 500)).toEqual({ x: 500, y: 250 });
   });

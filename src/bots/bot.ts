@@ -4,8 +4,8 @@
  */
 import type { Near } from '../core/boxIndex';
 import { AIMED_RECOIL } from '../content/weapons/handling';
-import { EYE, HEAD_RADIUS, HEIGHT } from '../core/constants';
-import { predictPath, type Grenades } from '../core/grenades';
+import { EYE, HEAD_RADIUS, HEIGHT, PRONE } from '../core/constants';
+import { bodyPoints, predictPath, type Grenades } from '../core/grenades';
 import { createRecoil } from '../core/recoil';
 import { predictThrow, type Throwables } from '../core/throwables';
 import type { InputCmd, MatchEvent, PlayerId, PlayerSnapshot, Snapshot, Vec3, WeaponDef } from '../core/types';
@@ -101,11 +101,13 @@ export function createBot({ id, skill, primary, kit, random }: { id: PlayerId; s
   function aimPoint(c: Contact, now: number): Vec3 {
     const late = now - c.seenAt;
     const height = c.crouched ? HEIGHT.crouch : HEIGHT.stand;
-    return {
-      x: c.pos.x + c.vel.x * late,
-      y: c.pos.y + (c.headOnly || headshot ? height - HEAD_RADIUS : height * 0.6),
-      z: c.pos.z + c.vel.z * late,
-    };
+    const lying = c.lyingYaw !== undefined;
+    const head = c.headOnly || headshot;
+    // a lying body is behind its head, not under it
+    const at = lying && !head
+      ? bodyPoints(c.pos, c.crouched, c.lyingYaw).chest
+      : { ...c.pos, y: c.pos.y + (lying ? PRONE.headY : head ? height - HEAD_RADIUS : height * 0.6) };
+    return { x: at.x + c.vel.x * late, y: at.y, z: at.z + c.vel.z * late };
   }
 
   /** bursts from an automatic gun, one squeeze at a time from the others */
@@ -214,6 +216,7 @@ export function createBot({ id, skill, primary, kit, random }: { id: PlayerId; s
         moveX, moveZ, yaw, pitch: aim.pitch + recoil.pitch,
         sprint: !target && stride.far > SPRINT_FROM_M && moveZ > 0.85,
         crouch: !!plan.crouch,
+        prone: false,
         fire,
         aim: sighted,
         reload: !!plan.reload && !!gun && me.ammo < gun.magSize,

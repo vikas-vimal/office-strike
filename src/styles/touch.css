@@ -24,7 +24,8 @@ body:not(.editing) .hud-off { display: none !important; }
 #touch-aim { right: calc(4 * var(--u) + var(--safe-r)); bottom: calc(48 * var(--u) + var(--safe-b)); }
 #touch-jump { right: calc(23 * var(--u) + var(--safe-r)); bottom: calc(43 * var(--u) + var(--safe-b)); }
 #touch-crouch { right: calc(4 * var(--u) + var(--safe-r)); bottom: calc(4 * var(--u) + var(--safe-b)); }
-#touch-reload { right: calc(22 * var(--u) + var(--safe-r)); bottom: calc(8 * var(--u) + var(--safe-b)); }
+#touch-prone { right: calc(21 * var(--u) + var(--safe-r)); bottom: calc(4 * var(--u) + var(--safe-b)); }
+#touch-reload { right: calc(46 * var(--u) + var(--safe-r)); bottom: calc(28 * var(--u) + var(--safe-b)); }
 #touch-grenade-frag { --s: calc(13 * var(--u)); right: calc(31 * var(--u) + var(--safe-r)); bottom: calc(26 * var(--u) + var(--safe-b)); }
 #touch-grenade-flash { --s: calc(13 * var(--u)); right: calc(39 * var(--u) + var(--safe-r)); bottom: calc(8 * var(--u) + var(--safe-b)); }
 #touch-pause { --s: max(40px, calc(10 * var(--u))); left: calc(32 * var(--u) + var(--safe-l)); top: calc(3 * var(--u) + var(--safe-t)); }

@@ -1,6 +1,6 @@
 /** Thrown grenades: flight under gravity, bouncing off the map, and going off after a fuse. */
 import { createBoxIndex, type Near } from './boxIndex';
-import { EYE, HEIGHT, THROW_GRAVITY, TICK_HZ } from './constants';
+import { EYE, HEIGHT, PRONE, THROW_GRAVITY, TICK_HZ } from './constants';
 import { faceNormal, segmentBox } from './hit';
 import type { Box, PlayerId, Vec3 } from './types';
 
@@ -43,7 +43,13 @@ function firstHit(from: Vec3, to: Vec3, boxes: Box[]): { t: number; box: Box } |
 
 export const clearLine = (from: Vec3, to: Vec3, boxes: Box[]): boolean => !firstHit(from, to, boxes);
 
-export function bodyPoints(feet: Vec3, crouched: boolean): { eye: Vec3; chest: Vec3 } {
+export function bodyPoints(feet: Vec3, crouched: boolean, lyingYaw?: number): { eye: Vec3; chest: Vec3 } {
+  if (lyingYaw !== undefined) {
+    return {
+      eye: { ...feet, y: feet.y + EYE.prone },
+      chest: { x: feet.x + Math.sin(lyingYaw) * PRONE.chest, y: feet.y + PRONE.bodyY, z: feet.z + Math.cos(lyingYaw) * PRONE.chest },
+    };
+  }
   const height = crouched ? HEIGHT.crouch : HEIGHT.stand;
   return {
     eye: { ...feet, y: feet.y + (crouched ? EYE.crouch : EYE.stand) },

@@ -57,6 +57,19 @@ describe('movement', () => {
     expect(body.pos.z).toBeGreaterThanOrEqual(-20);
     expect(body.pos.y).toBeGreaterThan(-0.1);
   });
+  it('crawls while prone', () => {
+    const b = run(mover, cmd({ moveZ: 1, prone: true }));
+    expect(-b.pos.z).toBeCloseTo(0.8, 1);
+    expect([b.prone, b.crouched]).toEqual([true, false]);
+  });
+  it('stays prone under a low box until clear of it', async () => {
+    const low: MapDef = { ...flatMap, boxes: [...flatMap.boxes, { center: { x: 0, y: 1.5, z: 0 }, size: { x: 4, y: 1, z: 2 } }] };
+    const m = await createMover(low);
+    let b = run(m, cmd({}), { pos: { x: 0, y: 0, z: 0 }, velY: 0, crouched: false, prone: true });
+    expect(b.prone).toBe(true);
+    for (let i = 0; i < 3; i++) b = run(m, cmd({ moveZ: 1 }), b);
+    expect([b.prone, b.crouched]).toEqual([false, false]);
+  });
   it('is stopped by a wall', async () => {
     const walled: MapDef = { ...flatMap, boxes: [...flatMap.boxes, { center: { x: 0, y: 1.5, z: -2 }, size: { x: 4, y: 3, z: 0.5 } }] };
     const b = run(await createMover(walled), cmd({ moveZ: 1 }));

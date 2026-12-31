@@ -15,7 +15,7 @@ export interface HudItem {
   offByDefault?: boolean;
 }
 
-const OPTIONAL_BUTTONS = new Set(['fireLeft', 'aim', 'jump', 'crouch', 'reload']);
+const OPTIONAL_BUTTONS = new Set(['fireLeft', 'aim', 'jump', 'crouch', 'prone', 'reload']);
 
 export const HUD_ITEMS: HudItem[] = [
   { id: 'stick', label: 'Move stick', element: STICK, touchOnly: true },

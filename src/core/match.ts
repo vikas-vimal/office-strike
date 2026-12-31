@@ -9,6 +9,7 @@ import { faceNormal, segmentBox, segmentPlayer } from './hit';
 import { createLoot, type Bag } from './loot';
 import type { Mover } from './movement';
 import { pickSpawn } from './spawn';
+import { lyingYaw } from './stance';
 import { createItems, type Throwables } from './throwables';
 import { aimDir } from './aim';
 import type { Body, InputCmd, MapDef, MatchEvent, PlayerId, Snapshot, Vec3, WeaponDef } from './types';
@@ -76,7 +77,7 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
     [...players.values()].filter((p) => p.alive && p.id !== id).map((p) => p.body.pos);
 
   function spawn(p: Player): void {
-    p.body = { pos: pickSpawn(map.spawns, enemiesOf(p.id), random), velY: 0, crouched: false };
+    p.body = { pos: pickSpawn(map.spawns, enemiesOf(p.id), random), velY: 0, crouched: false, prone: false };
     p.health = MAX_HEALTH;
     p.alive = true;
     p.mags = p.loadout.map((w) => w.magSize);
@@ -91,8 +92,11 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
     p.item = '';
     p.itemWait = 0;
     p.history.clear();
-    p.history.push({ timeMs, pos: p.body.pos, crouched: false });
+    p.history.push({ timeMs, pos: p.body.pos, crouched: false, yaw: p.yaw, prone: false });
   }
+
+  const lying = (p: Player): number | undefined => lyingYaw({ prone: p.body.prone, yaw: p.yaw });
+  const pointsOf = (p: Player) => bodyPoints(p.body.pos, p.body.crouched, lying(p));
 
   /** the gun in hand, if it is a gun */
   const held = (p: Player): WeaponDef | undefined => p.loadout[p.slot];
@@ -106,7 +110,7 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
     if (!p.grenades[cmd.grenade] || p.throwWait > 0) return;
     p.grenades[cmd.grenade]!--;
     p.throwWait = THROW_WAIT_SEC;
-    const pos = bodyPoints(p.body.pos, p.body.crouched).eye;
+    const pos = pointsOf(p).eye;
     thrown.throw(p.id, grenades.get(cmd.grenade), pos, aimDir(cmd));
     events.push({ type: 'throw', by: p.id, kind: cmd.grenade, pos });
   }
@@ -116,13 +120,13 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
     if (at < 0 || p.itemWait > 0) return;
     p.items.splice(at, 1);
     p.itemWait = ITEM_WAIT_SEC;
-    const pos = bodyPoints(p.body.pos, p.body.crouched).eye;
+    const pos = pointsOf(p).eye;
     items.throw(p.id, throwables.get(cmd.item), pos, aimDir(cmd));
     events.push({ type: 'throw', by: p.id, kind: cmd.item, pos });
   }
 
   function flyItems(dt: number, events: MatchEvent[]): void {
-    const targets = [...players.values()].filter((p) => p.alive).map((p) => ({ id: p.id, pos: p.body.pos, crouched: p.body.crouched }));
+    const targets = [...players.values()].filter((p) => p.alive).map((p) => ({ id: p.id, pos: p.body.pos, crouched: p.body.crouched, lyingYaw: lying(p) }));
     for (const { owner, def, pos, target } of items.step(dt, timeMs, targets)) {
       events.push({ type: 'thump', kind: def.id, pos });
       const victim = target ? players.get(target) : undefined;
@@ -137,7 +141,7 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
         pos,
         owner,
         players: [...players.values()].filter((p) => p.alive).map((p) => ({
-          id: p.id, feet: p.body.pos, yaw: p.yaw, pitch: p.pitch, ...bodyPoints(p.body.pos, p.body.crouched),
+          id: p.id, feet: p.body.pos, yaw: p.yaw, pitch: p.pitch, ...pointsOf(p),
         })),
         clear: (from, to) => clearLine(from, to, near(from, to)),
         damage: (id, amount) => {
@@ -153,7 +157,7 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
     // the gun points a hair above the sight line, so the bullet meets it at the gun's zero distance
     const dir = aimDir({ yaw: cmd.yaw, pitch: cmd.pitch + zeroPitch(weapon) });
     const speed = weapon.muzzleSpeed;
-    const pos = bodyPoints(p.body.pos, p.body.crouched).eye;
+    const pos = pointsOf(p).eye;
     bullets.push({
       owner: p.id,
       weapon,
@@ -235,7 +239,7 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
       p.pitch = c.pitch;
       p.body = mover.step(p.body, c, dt);
     }
-    p.history.push({ timeMs, pos: p.body.pos, crouched: p.body.crouched });
+    p.history.push({ timeMs, pos: p.body.pos, crouched: p.body.crouched, yaw: p.yaw, prone: p.body.prone ?? false });
     const gun = held(p);
     const canPull = gun && (gun.automatic || !p.triggerHeld);
     if (shot && canPull && p.reloadLeft <= 0 && p.mags[p.slot]! > 0 && p.cooldowns[p.slot]! <= 1e-9) {
@@ -286,7 +290,7 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
     for (const p of players.values()) {
       if (!p.alive || p.id === b.owner) continue;
       const pose = p.history.at(timeMs - b.rewindMs);
-      const hit = pose && segmentPlayer(b.pos, next.pos, pose.pos, pose.crouched);
+      const hit = pose && segmentPlayer(b.pos, next.pos, pose.pos, pose.crouched, lyingYaw(pose));
       if (hit && hit.t < nearest) {
         nearest = hit.t;
         victim = { player: p, head: hit.head };
@@ -327,7 +331,7 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
       const loadout = weapons.all();
       const start = loadout.indexOf(weapons.get(primary));
       const p: Player = {
-        id, name, body: { pos: { x: 0, y: 0, z: 0 }, velY: 0, crouched: false }, yaw: 0, pitch: 0, health: 0,
+        id, name, body: { pos: { x: 0, y: 0, z: 0 }, velY: 0, crouched: false, prone: false }, yaw: 0, pitch: 0, health: 0,
         alive: false, loadout, slot: start, start, mags: [], reserves: [], triggerHeld: false, cooldowns: [], reloadLeft: 0, grenades: {}, throwWait: 0, items: [], item: '', itemWait: 0, respawnLeft: 0, kills: 0, deaths: 0, lastSeq: 0,
         queuedSeq: 0, credit: 0, queue: [], history: createHistory(),
       };
@@ -373,7 +377,7 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
         bags: loot.list(),
         players: [...players.values()].map((p) => ({
           id: p.id, name: p.name, teamId: p.id, pos: p.body.pos, velY: p.body.velY, yaw: p.yaw, pitch: p.pitch,
-          crouched: p.body.crouched, grounded: p.body.grounded ?? true, climb: p.body.climb ?? null, firingLeft: p.body.firingLeft ?? 0, health: p.health, alive: p.alive, ...inHand(p),
+          crouched: p.body.crouched, prone: p.body.prone ?? false, grounded: p.body.grounded ?? true, climb: p.body.climb ?? null, firingLeft: p.body.firingLeft ?? 0, health: p.health, alive: p.alive, ...inHand(p),
           reloading: p.reloadLeft > 0, grenades: { ...p.grenades }, throwWait: p.throwWait,
           items: [...p.items], itemWait: p.itemWait, gunsEmpty: p.mags.every((mag, slot) => mag === 0 && p.reserves[slot] === 0), kills: p.kills,
           deaths: p.deaths, lastSeq: p.lastSeq,

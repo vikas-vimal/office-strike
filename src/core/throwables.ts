@@ -26,7 +26,7 @@ export interface ThrowableDef {
   block?: { size: [number, number, number]; color: number };
 }
 export interface Throwables { all(): ThrowableDef[]; get(id: string): ThrowableDef }
-export interface Target { id: PlayerId; pos: Vec3; crouched: boolean }
+export interface Target { id: PlayerId; pos: Vec3; crouched: boolean; lyingYaw?: number }
 /** the first thing a thrown item touched; `target` is set when that was a player */
 export interface Strike { owner: PlayerId; def: ThrowableDef; pos: Vec3; target?: PlayerId }
 interface Item { id: number; owner: PlayerId; def: ThrowableDef; pos: Vec3; vel: Vec3; armed: boolean; age: number; restedAtMs: number | null }
@@ -70,7 +70,7 @@ export function createItems(boxes: Box[]) {
     let first: { id: PlayerId; t: number } | undefined;
     for (const target of targets) {
       if (target.id === item.owner) continue;
-      const hit = segmentPlayer(from, to, target.pos, target.crouched);
+      const hit = segmentPlayer(from, to, target.pos, target.crouched, target.lyingYaw);
       if (hit && (!first || hit.t < first.t)) first = { id: target.id, t: hit.t };
     }
     return first;

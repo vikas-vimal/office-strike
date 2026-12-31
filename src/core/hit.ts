@@ -1,5 +1,5 @@
 /** Segment tests. Each returns how far along from→to (0..1) the first hit is, or null. */
-import { HEAD_RADIUS, HEIGHT, PLAYER_RADIUS } from './constants';
+import { HEAD_RADIUS, HEIGHT, PLAYER_RADIUS, PRONE } from './constants';
 import type { Box, Vec3 } from './types';
 
 const sub = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -26,11 +26,10 @@ export function segmentBox(from: Vec3, to: Vec3, box: Box): number | null {
   return enter;
 }
 
-/** Closest approach between the bullet path and an upright body capsule. */
-function segmentUpright(from: Vec3, to: Vec3, feet: Vec3, low: number, high: number, radius: number): number | null {
+/** Closest approach between the bullet path and the capsule of `radius` around the line base→end. */
+function segmentCapsule(from: Vec3, to: Vec3, base: Vec3, end: Vec3, radius: number): number | null {
   const d = sub(to, from);
-  const base = { x: feet.x, y: feet.y + low, z: feet.z };
-  const axis = { x: 0, y: high - low, z: 0 };
+  const axis = sub(end, base);
   const r = sub(from, base);
   const a = dot(d, d);
   const e = dot(axis, axis);
@@ -41,16 +40,22 @@ function segmentUpright(from: Vec3, to: Vec3, feet: Vec3, low: number, high: num
   let s = denom > 1e-9 ? clamp01((b * f - c * e) / denom) : 0;
   const t = e > 1e-9 ? clamp01((b * s + f) / e) : 0;
   s = a > 1e-9 ? clamp01((b * t - c) / a) : 0;
-  const gap = sub({ x: from.x + d.x * s, y: from.y + d.y * s, z: from.z + d.z * s }, { x: base.x, y: base.y + axis.y * t, z: base.z });
+  const gap = sub({ x: from.x + d.x * s, y: from.y + d.y * s, z: from.z + d.z * s }, { x: base.x + axis.x * t, y: base.y + axis.y * t, z: base.z + axis.z * t });
   return dot(gap, gap) <= radius * radius ? s : null;
 }
 
-export function segmentPlayer(from: Vec3, to: Vec3, feet: Vec3, crouched: boolean): { t: number; head: boolean } | null {
+/** `lyingYaw` given means the player is prone, facing that way, with the body behind `feet`; then the part reached first is hit. */
+export function segmentPlayer(from: Vec3, to: Vec3, feet: Vec3, crouched: boolean, lyingYaw?: number): { t: number; head: boolean } | null {
+  const up = (y: number): Vec3 => ({ x: feet.x, y: feet.y + y, z: feet.z });
+  const behind = (m: number): Vec3 => ({ x: feet.x + Math.sin(lyingYaw!) * m, y: feet.y + PRONE.bodyY, z: feet.z + Math.cos(lyingYaw!) * m });
   const height = crouched ? HEIGHT.crouch : HEIGHT.stand;
-  const headY = height - HEAD_RADIUS;
-  const head = segmentUpright(from, to, feet, headY, headY, HEAD_RADIUS);
-  if (head !== null) return { t: head, head: true };
-  const body = segmentUpright(from, to, feet, PLAYER_RADIUS, height - 2 * HEAD_RADIUS - PLAYER_RADIUS, PLAYER_RADIUS);
+  const headAt = up(lyingYaw === undefined ? height - HEAD_RADIUS : PRONE.headY);
+  const head = segmentCapsule(from, to, headAt, headAt, HEAD_RADIUS);
+  if (head !== null && lyingYaw === undefined) return { t: head, head: true };
+  const body = lyingYaw === undefined
+    ? segmentCapsule(from, to, up(PLAYER_RADIUS), up(height - 2 * HEAD_RADIUS - PLAYER_RADIUS), PLAYER_RADIUS)
+    : segmentCapsule(from, to, behind(PRONE.bodyFrom), behind(PRONE.bodyTo), PRONE.bodyRadius);
+  if (head !== null && (body === null || head <= body)) return { t: head, head: true };
   return body === null ? null : { t: body, head: false };
 }
 

@@ -9,6 +9,7 @@ export interface InputCmd {
   pitch: number; // + looks up
   sprint: boolean;
   crouch: boolean;
+  prone: boolean; // lie down
   fire: boolean;
   aim: boolean; // looking down the sights
   reload: boolean;
@@ -34,7 +35,7 @@ export interface MapDef { id: string; boxes: Box[];
   surface?: string }
 export interface Climb { from: Vec3; to: Vec3; t: number } // t runs 0..1
 /** pos = feet. A body with no `grounded` is standing on something. */
-export interface Body { pos: Vec3; velY: number; crouched: boolean; grounded?: boolean; climb?: Climb | null; /** seconds the player still counts as firing */ firingLeft?: number }
+export interface Body { pos: Vec3; velY: number; crouched: boolean; prone?: boolean; grounded?: boolean; climb?: Climb | null; /** seconds the player still counts as firing */ firingLeft?: number }
 
 /** How a gun kicks the view. Angles are in degrees, fired from the hip; up and right are positive. */
 export interface RecoilDef {
@@ -88,6 +89,7 @@ export interface PlayerSnapshot {
   yaw: number;
   pitch: number;
   crouched: boolean;
+  prone: boolean;
   grounded: boolean;
   climb: Climb | null;
   firingLeft: number; // slows a sprint; the client needs it to predict its own movement

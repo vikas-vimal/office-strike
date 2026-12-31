@@ -27,6 +27,10 @@ minimap, as a triangle pointing the way they face, for `REVEAL_SEC` (`src/client
 uses the bullet hit shapes and walls, so it never shows a hidden player. Both are worked out on each
 player's own machine from what the host already sends.
 
+Lie down with `Z`, or the lie-down button on a phone. The body lies behind the head, so a lying player is a
+low, flat target that crawls at 0.8 m/s; the speed and stance heights are in `src/core/constants.ts`. Other
+players see a stand-in lying pose until a prone animation is added to `src/client/scene/clips.ts`.
+
 The crosshair is changed in Settings, on the Crosshair page, and the choice is saved in the browser. Its limits
 and default live in `src/client/ui/crosshair.ts`.
 

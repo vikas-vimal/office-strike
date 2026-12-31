@@ -3,6 +3,7 @@ import { aimDir } from '../core/aim';
 import type { Near } from '../core/boxIndex';
 import { bodyPoints, clearLine } from '../core/grenades';
 import { segmentPlayer } from '../core/hit';
+import { lyingYaw } from '../core/stance';
 import type { PlayerId, PlayerSnapshot, Vec3 } from '../core/types';
 
 /** farther than any map is wide */
@@ -19,7 +20,7 @@ export function createAimTarget(near: Near) {
     const end = { x: eye.x + dir.x * REACH_M, y: eye.y + dir.y * REACH_M, z: eye.z + dir.z * REACH_M };
     let nearest: { player: PlayerSnapshot; t: number } | null = null;
     for (const player of others) {
-      const hit = segmentPlayer(eye, end, player.pos, player.crouched);
+      const hit = segmentPlayer(eye, end, player.pos, player.crouched, lyingYaw(player));
       if (hit && (!nearest || hit.t < nearest.t)) nearest = { player, t: hit.t };
     }
     if (!nearest) return null;
@@ -28,7 +29,7 @@ export function createAimTarget(near: Near) {
   }
 
   const inSight = (eye: Vec3, p: PlayerSnapshot): boolean => {
-    const points = bodyPoints(p.pos, p.crouched);
+    const points = bodyPoints(p.pos, p.crouched, lyingYaw(p));
     return clear(eye, points.eye) || clear(eye, points.chest);
   };
 

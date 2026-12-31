@@ -56,6 +56,11 @@ describe('placing a part', () => {
     expect(isOff(item('fireLeft'), { off: false })).toBe(false);
     expect(item('pause').optional).toBe(false);
   });
+  it('offers a lie-down button on touch screens that can be taken off', () => {
+    expect(item('prone')).toMatchObject({ touchOnly: true, optional: true });
+    expect(isOff(item('prone'), {})).toBe(false);
+    expect(isOff(item('prone'), { off: true })).toBe(true);
+  });
 });
 
 describe('"Not now" on the install popup', () => {

@@ -24,6 +24,7 @@ export const ACTIONS: ActionDef[] = [
   { id: 'right', label: 'Move right', keys: ['KeyD'] },
   { id: 'walk', label: 'Walk (hold; you run without it)', keys: ['ShiftLeft', 'ShiftRight'], formerly: 'sprint' },
   { id: 'crouch', label: 'Crouch', keys: ['KeyC'] },
+  { id: 'prone', label: 'Lie down', keys: ['KeyZ'] },
   { id: 'jump', label: 'Jump, or climb what you face', keys: ['Space'] },
   { id: 'fire', label: 'Fire', keys: ['Mouse0'] },
   { id: 'aim', label: 'Aim (hold)', keys: ['KeyQ', 'Mouse2'] },

@@ -8,6 +8,9 @@ import { joinedParts } from './merge';
 import { isRunning, runsWithGunDown } from './pose';
 
 const HEIGHT = 1.76;
+// stand-in for a real prone animation: the model is tipped forward and slid back to lie behind `pos`
+const PRONE_TILT = -1.36;
+const PRONE_BACK_M = 1.72;
 const UPPER = /spine|neck|head|shoulder|arm|hand/i;
 /** a slight tint each, so players can be told apart without looking painted */
 const TINTS = [0xffffff, 0xd9c7a0, 0xb9c4cf, 0xc9a98c, 0xb5ccb0, 0xa9a9a2];
@@ -126,6 +129,7 @@ export function createSoldierFactory(assets: Assets) {
           if (!dead) {
             dead = true;
             mixer.stopAllAction();
+            model.rotation.x = model.position.z = 0; // the death clip starts from upright
             actions.death.reset().play();
           }
           mixer.update(dt);
@@ -142,7 +146,7 @@ export function createSoldierFactory(assets: Assets) {
         root.position.set(p.pos.x, p.pos.y, p.pos.z);
         root.rotation.y = p.yaw;
 
-        const next: Legs = p.climb ? 'climb' : !p.grounded ? 'jump' : p.crouched ? (speed > 0.3 ? 'crouchWalk' : 'crouchIdle') : isRunning(speed) ? 'sprint' : speed > 0.4 ? 'jog' : 'idle';
+        const next: Legs = p.climb ? 'climb' : p.prone ? 'idle' : !p.grounded ? 'jump' : p.crouched ? (speed > 0.3 ? 'crouchWalk' : 'crouchIdle') : isRunning(speed) ? 'sprint' : speed > 0.4 ? 'jog' : 'idle';
         if (next !== legs) {
           actions[next].reset().setEffectiveWeight(1).fadeIn(0.15).play();
           actions[legs].fadeOut(0.15);
@@ -160,12 +164,13 @@ export function createSoldierFactory(assets: Assets) {
         const down = Math.max(0, Math.min(1, -p.pitch / 1.2));
         // climbing: gun away, arms reaching up for the ledge, body leaning into it
         holder.visible = !p.climb;
-        model.rotation.x = p.climb ? -0.35 * Math.sin(Math.PI * p.climb.t) : 0;
+        model.rotation.x = p.climb ? -0.35 * Math.sin(Math.PI * p.climb.t) : p.prone ? PRONE_TILT : 0;
+        model.position.z = p.prone ? PRONE_BACK_M : 0;
         actions.reload.setEffectiveWeight(busy);
         actions.runArms.setEffectiveWeight(armsRunning ? free : 0);
-        actions.aim.setEffectiveWeight(armsRunning || p.climb ? 0 : Math.max(0.001, 1 - up - down) * free);
-        actions.aimUp.setEffectiveWeight(p.climb ? 1 : armsRunning ? 0 : up * free);
-        actions.aimDown.setEffectiveWeight(armsRunning ? 0 : down * free);
+        actions.aim.setEffectiveWeight(armsRunning || p.climb || p.prone ? 0 : Math.max(0.001, 1 - up - down) * free);
+        actions.aimUp.setEffectiveWeight(p.climb ? 1 : p.prone ? free : armsRunning ? 0 : up * free); // prone holds the gun up ahead, and reloads
+        actions.aimDown.setEffectiveWeight(armsRunning || p.prone ? 0 : down * free);
         // legs keep pace with the ground, so feet do not slide
         actions[legs].timeScale = next === 'jog' ? Math.max(0.6, speed / 3.6) : next === 'sprint' ? speed / 6 : 1;
         mixer.update(dt);

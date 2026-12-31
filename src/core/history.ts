@@ -1,6 +1,6 @@
 import type { Vec3 } from './types';
 
-export interface Pose { timeMs: number; pos: Vec3; crouched: boolean }
+export interface Pose { timeMs: number; pos: Vec3; crouched: boolean; yaw: number; prone: boolean }
 const KEEP_MS = 250;
 
 export function createHistory() {

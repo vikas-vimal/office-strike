@@ -4,7 +4,7 @@ import { pack, unpack } from '../../src/net/codec';
 import type { HostMsg } from '../../src/protocol/messages';
 
 const player = (i: number): PlayerSnapshot => ({
-  id: `player-${i}`, name: `Player ${i}`, teamId: `player-${i}`, pos: { x: 12.345678901 + i, y: 0, z: -7.000012345 * i }, velY: -0.16350000000000003, yaw: 1.2345678901, pitch: -0.000001, crouched: false,
+  id: `player-${i}`, name: `Player ${i}`, teamId: `player-${i}`, pos: { x: 12.345678901 + i, y: 0, z: -7.000012345 * i }, velY: -0.16350000000000003, yaw: 1.2345678901, pitch: -0.000001, crouched: false, prone: false,
   grounded: true, climb: null, firingLeft: 0.2333333333, health: 100, alive: true, ammo: 30, reserve: 90, weapon: 'rifle', reloading: false, grenades: { frag: 3, flash: 3 }, throwWait: 0,
   items: ['banana', 'brick'], itemWait: 0, gunsEmpty: false, kills: 2, deaths: 1, lastSeq: 1234,
 });

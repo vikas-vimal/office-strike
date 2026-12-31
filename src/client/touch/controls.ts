@@ -105,8 +105,9 @@ export function bindTouchControls({ layer, hud, input, gate, aimHold }: TouchOpt
 
     if (action === PAUSE) return { move: () => {}, up: () => { done(); gate.leave(); }, cancel: done };
     if (button.kind === 'tap') {
-      // standing up comes first: a crouched player cannot jump
-      if (action === 'jump' && input.held('crouch')) input.end('crouch', TOGGLE);
+      // standing up comes first: a crouched or lying player cannot jump
+      const down = action === 'jump' ? ['crouch', 'prone'].filter((a) => input.held(a)) : [];
+      if (down.length) down.forEach((a) => input.end(a, TOGGLE));
       else {
         input.start(action, id);
         input.end(action, id);
@@ -115,7 +116,12 @@ export function bindTouchControls({ layer, hud, input, gate, aimHold }: TouchOpt
     }
     if (button.kind === 'toggle' && !(action === 'aim' && aimHold())) {
       if (input.held(action)) input.end(action, TOGGLE);
-      else input.start(action, TOGGLE);
+      else {
+        // one stance at a time
+        if (action === 'crouch') input.end('prone', TOGGLE);
+        if (action === 'prone') input.end('crouch', TOGGLE);
+        input.start(action, TOGGLE);
+      }
       return { ...idle, up: done, cancel: done };
     }
     input.start(action, id);

@@ -131,7 +131,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: MapDef, assets: A
     draw(view: View, players: PlayerSnapshot[], id: string, dt: number): SightDef['kind'] | null {
       myId = id;
       const aspect = fitToCanvas(renderer, camera);
-      const eye = view.alive ? (view.me.crouched ? EYE.crouch : EYE.stand) : 0.5;
+      const eye = view.alive ? (view.me.prone ? EYE.prone : view.me.crouched ? EYE.crouch : EYE.stand) : 0.5;
       const y = view.me.pos.y + eye;
       // ease the height, so stairs and crouching do not jolt the view
       const height = Math.abs(camera.position.y - y) > 2 ? y : camera.position.y + (y - camera.position.y) * Math.min(1, dt * 18);

@@ -11,6 +11,7 @@ import { aimThrow } from '../core/throwables';
 import { reloadFor } from '../content/reloads';
 import { inReach } from '../core/loot';
 import { createMover } from '../core/movement';
+import { lyingYaw } from '../core/stance';
 import type { Body, InputCmd, MatchEvent, Snapshot } from '../core/types';
 import { JoinError, type Link } from '../net/clientPeer';
 import { MAX_CMDS_PER_MSG } from '../protocol/messages';
@@ -154,7 +155,7 @@ export async function startGame({ link, name, primary, assets, canvas, gate, onL
       reload.note(me.weapon, busy, busy ? weapons.get(me.weapon).reloadSec : 0, receivedAt);
       input.carry(me);
       pending = pending.filter((c) => c.seq > me.lastSeq);
-      const server = { pos: me.pos, velY: me.velY, crouched: me.crouched, grounded: me.grounded, climb: me.climb, firingLeft: me.firingLeft };
+      const server = { pos: me.pos, velY: me.velY, crouched: me.crouched, prone: me.prone, grounded: me.grounded, climb: me.climb, firingLeft: me.firingLeft };
       body = me.alive ? reconcile(server, me.lastSeq, pending, mover, 1 / TICK_HZ) : server;
       hud.update(msg.snap, me, input.held('scoreboard'), input.chosen());
     }
@@ -176,7 +177,7 @@ export async function startGame({ link, name, primary, assets, canvas, gate, onL
       body = mover.step(body, cmd, dt);
       const moved = Math.hypot(body.pos.x - from.x, body.pos.z - from.z);
       speed = moved / dt;
-      const pace = !body.crouched && body.grounded ? myGait(moved, dt) : null; // crouched or airborne feet are silent
+      const pace = !body.crouched && !body.prone && body.grounded ? myGait(moved, dt) : null; // crouched, prone or airborne feet are silent
       if (pace) audio.step(body.pos, ear(), pace, true);
     } else speed = 0;
     link.send({ t: 'input', cmds: pending.slice(-REDUNDANT_CMDS) });
@@ -205,7 +206,7 @@ export async function startGame({ link, name, primary, assets, canvas, gate, onL
     if (body && me) {
       const players = interpolate(snaps, viewTime());
       for (const p of players) {
-        if (p.id === myId || !p.alive || p.crouched) continue;
+        if (p.id === myId || !p.alive || p.crouched || p.prone) continue;
         const s = strides.get(p.id) ?? { x: p.pos.x, z: p.pos.z, gait: createGait() };
         const pace = s.gait(Math.min(1, Math.hypot(p.pos.x - s.x, p.pos.z - s.z)), dt);
         if (pace) audio.step(p.pos, ear(), pace, false);
@@ -213,7 +214,7 @@ export async function startGame({ link, name, primary, assets, canvas, gate, onL
       }
       const aiming = look.aiming && me.alive && !me.reloading && !body.climb;
       const kind = me.alive && !body.climb ? input.tossing() : '';
-      const eye = bodyPoints(body.pos, body.crouched).eye;
+      const eye = bodyPoints(body.pos, body.crouched, lyingYaw({ prone: body.prone, yaw: look.yaw })).eye;
       const toss = kind && me.grenades[kind] && !me.throwWait ? predictAim(grenades.get(kind), eye, aimDir(look), near) : null;
       const wound = me.alive && !body.climb ? input.winding() : '';
       // a thrown item stops at what it hits, so its flight ends where it ends up

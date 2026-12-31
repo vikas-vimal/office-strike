@@ -4,6 +4,7 @@ import { throwables } from '../../src/content/throwables';
 import { weapons } from '../../src/content/weapons';
 import { MAX_HEALTH } from '../../src/core/constants';
 import { bulletDamage } from '../../src/core/damage';
+import { segmentPlayer } from '../../src/core/hit';
 import { createMatch } from '../../src/core/match';
 import { createMover, type Mover } from '../../src/core/movement';
 import type { MatchEvent } from '../../src/core/types';
@@ -24,6 +25,13 @@ describe('what a bullet does', () => {
   });
   it('the rifle and pistol lose nothing with distance', () => {
     expect([bulletDamage(weapons.get('rifle'), 500, false), bulletDamage(weapons.get('pistol'), 500, false)]).toEqual([30, 25]);
+  });
+  it('a player lying down is hit along the ground behind the head, not at chest height', () => {
+    const across = (y: number) => segmentPlayer({ x: -5, y, z: 1 }, { x: 5, y, z: 1 }, { x: 0, y: 0, z: 0 }, false, 0);
+    expect(across(0.25)).toMatchObject({ head: false });
+    expect(across(1.1)).toBeNull();
+    const fromBehind = segmentPlayer({ x: 0, y: 0.25, z: 5 }, { x: 0, y: 0.25, z: -5 }, { x: 0, y: 0, z: 0 }, false, 0);
+    expect(fromBehind).toMatchObject({ head: false });
   });
   it('the head takes four times as much from every gun', () => {
     for (const w of weapons.all()) {

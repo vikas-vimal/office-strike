@@ -2,8 +2,9 @@
  * What one bot knows. It learns only what a person at the same place would: what is in front of its eyes,
  * what it hears, and who just hit it. Nothing here reads through walls.
  */
-import { EYE, HEAD_RADIUS, HEIGHT } from '../core/constants';
+import { EYE, HEAD_RADIUS, HEIGHT, PRONE } from '../core/constants';
 import { bodyPoints } from '../core/grenades';
+import { lyingYaw } from '../core/stance';
 import type { PlayerId, PlayerSnapshot, Snapshot, Vec3 } from '../core/types';
 import { DEADLY } from './grenadeSense';
 import type { Sight } from './sight';
@@ -15,6 +16,8 @@ export interface Contact {
   pos: Vec3;
   vel: Vec3;
   crouched: boolean;
+  /** set while it lies down: the way it faces */
+  lyingYaw?: number;
   /** only the head shows above the cover */
   headOnly: boolean;
   visible: boolean;
@@ -69,11 +72,12 @@ export function look(memory: Memory, me: PlayerSnapshot, snap: Snapshot, now: nu
     present.add(other.id);
     const known = memory.contacts.get(other.id);
     let headOnly = false;
+    const lying = lyingYaw(other);
     let visible = !blind && noticeable(other.id) && inView(other.pos, skill.viewDistance);
     if (visible) {
-      const { chest } = bodyPoints(other.pos, other.crouched);
+      const { chest } = bodyPoints(other.pos, other.crouched, lying);
       if (!clear(eye, chest)) {
-        const head = { x: other.pos.x, y: other.pos.y + (other.crouched ? HEIGHT.crouch : HEIGHT.stand) - HEAD_RADIUS, z: other.pos.z };
+        const head = { x: other.pos.x, y: other.pos.y + (lying !== undefined ? PRONE.headY : (other.crouched ? HEIGHT.crouch : HEIGHT.stand) - HEAD_RADIUS), z: other.pos.z };
         visible = headOnly = clear(eye, head);
       }
     }
@@ -87,7 +91,7 @@ export function look(memory: Memory, me: PlayerSnapshot, snap: Snapshot, now: nu
       for (const k of ['x', 'z'] as const) vel[k] = Math.max(-FASTEST, Math.min(FASTEST, (other.pos[k] - known.pos[k]) / gap));
     }
     memory.contacts.set(other.id, {
-      id: other.id, pos: { ...other.pos }, vel, crouched: other.crouched, headOnly, visible: true,
+      id: other.id, pos: { ...other.pos }, vel, crouched: other.crouched, lyingYaw: lying, headOnly, visible: true,
       seenAt: now, since: known?.visible ? known.since : now,
     });
   }
