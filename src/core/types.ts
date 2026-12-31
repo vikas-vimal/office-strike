@@ -32,7 +32,7 @@ export interface MapDef { id: string; boxes: Box[];
   props?: Prop[]; spawns: Vec3[]; name?: string; theme?: string; decor?: Decor[];
   /** what the ground is made of, for the sound of footsteps */
   surface?: string }
-export interface Climb { from: Vec3; to: Vec3; t: number } // t runs 0..1
+export interface Climb { from: Vec3; to: Vec3; t: number; /** through a low opening: the body stays crouched */ low?: boolean } // t runs 0..1
 /** pos = feet. A body with no `grounded` is standing on something. */
 export interface Body { pos: Vec3; velY: number; crouched: boolean; grounded?: boolean; climb?: Climb | null; /** seconds the player still counts as firing */ firingLeft?: number }
 

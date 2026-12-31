@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { createArena } from './arena';
 import { climbStep, findLedge } from './climb';
 import { FIRING_HOLD_SEC, GRAVITY, HEIGHT, JUMP_SPEED, PLAYER_RADIUS, SPEED, SPRINT_SLOW } from './constants';
-import type { Body, InputCmd, MapDef, Vec3 } from './types';
+import type { Body, Climb, InputCmd, MapDef, Vec3 } from './types';
 
 export interface Mover { step(body: Body, cmd: InputCmd, dt: number): Body }
 
@@ -47,13 +47,18 @@ export async function createMover(map: MapDef): Promise<Mover> {
         b.center.y + b.size.y / 2 > p.y + HEIGHT.crouch,
     );
 
+  const climbing = (climb: Climb, dt: number): Body => ({ velY: 0, crouched: climb.low ?? false, grounded: false, ...climbStep(climb, dt) });
+
   function move(body: Body, cmd: InputCmd, dt: number): Body {
-    if (body.climb) return { velY: 0, crouched: false, grounded: false, ...climbStep(body.climb, dt) };
+    if (body.climb) return climbing(body.climb, dt);
     let grounded = body.grounded ?? true;
     let jumping = false;
-    if (cmd.jump && grounded && !body.crouched) {
+    if (cmd.jump && grounded && !(body.crouched && cmd.crouch)) {
       const ledge = findLedge(body.pos, cmd.yaw, map.boxes);
-      if (ledge) return { velY: 0, crouched: false, grounded: false, ...climbStep({ from: body.pos, to: ledge, t: 0 }, dt) };
+      if (ledge) {
+        const { low, ...to } = ledge;
+        return climbing({ from: body.pos, to, t: 0, ...(low && { low }) }, dt);
+      }
       jumping = true;
       grounded = false;
     }
