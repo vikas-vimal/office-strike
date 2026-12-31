@@ -67,8 +67,7 @@ export function silhouette(model: THREE.Object3D, width: number, height: number)
   for (let i = 0; i < flat.length; i += 6) {
     mask.g.moveTo(x(i), y(i + 1));
     mask.g.lineTo(x(i + 2), y(i + 3));
-    mask.g.lineTo(x(i + 4), y(i + 5));
-    mask.g.closePath();
+    mask.g.lineTo(x(i + 4), y(i + 5)); // filling closes each triangle; closing them by hand takes seconds on a gun's model
   }
   mask.g.fillStyle = '#fff';
   mask.g.fill();
