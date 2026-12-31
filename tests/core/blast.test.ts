@@ -15,6 +15,7 @@ function burstAt(def: typeof frag, metres: number, { owner = 'b', yaw = Math.PI 
     clear: () => true,
     damage: (_id, amount) => hurt.push(amount),
     flash: (_id, seconds, strength) => blind.push({ seconds, strength }),
+    smoke: () => {},
   };
   def.burst(context);
   return { hurt, blind };

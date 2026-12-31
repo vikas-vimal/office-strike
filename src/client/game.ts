@@ -226,7 +226,7 @@ export async function startGame({ link, name, primary, assets, canvas, gate, onL
       const loot = me.alive && snaps.at(-1)!.bags.some((b) => inReach(body!.pos, b.pos));
       const sight = renderer.draw(view, players, myId, dt);
       // no name while dead or once the match is over
-      nameTag(me.alive && !over ? aimedAt(eye, aimDir(look), players, myId, performance.now()) : null, renderer.camera);
+      nameTag(me.alive && !over ? aimedAt(eye, aimDir(look), players, myId, performance.now(), snaps.at(-1)!.smokes) : null, renderer.camera);
       const sign = me.alive ? ammoSign({ gun: isGun(me.weapon), reloading: me.reloading, ammo: me.ammo, reserve: me.reserve }) : null;
       touch.frame(me);
       hud.frame(body.pos.x, body.pos.z, look.yaw, { aiming, speed, loot, sight, sign, reloadDone, shooters: reveals.shooters(players, myId, performance.now()) });

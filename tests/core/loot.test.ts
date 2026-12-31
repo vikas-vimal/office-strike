@@ -60,9 +60,9 @@ describe('ammo and loot', () => {
     killB(s);
     s.ticks(1, { grenade: 'frag', pitch: 1 });
     s.ticks(400, { moveZ: 1 });
-    expect(s.a().grenades).toEqual({ frag: 2, flash: 3 });
+    expect(s.a().grenades).toEqual({ frag: 2, flash: 3, smoke: 2 });
     s.ticks(1, { use: true });
-    expect(s.a().grenades).toEqual({ frag: 3, flash: 3 });
+    expect(s.a().grenades).toEqual({ frag: 3, flash: 3, smoke: 2 });
   });
   it('looting gives the dead player\'s throwables, never more than five', () => {
     const s = setup();

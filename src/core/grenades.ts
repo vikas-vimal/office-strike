@@ -14,6 +14,8 @@ export interface BurstContext {
   damage(id: PlayerId, amount: number): void;
   /** `strength` 0..1 is how white the screen goes */
   flash(id: PlayerId, seconds: number, strength: number): void;
+  /** leaves a cloud nobody can see through */
+  smoke(radius: number, seconds: number): void;
 }
 export interface GrenadeDef {
   id: string;

@@ -79,6 +79,8 @@ export function createEffects(scene: THREE.Scene) {
     explode(pos: Vec3, kind: string): void {
       const p = new THREE.Vector3(pos.x, pos.y + 0.2, pos.z);
       const up = new THREE.Vector3(0, 1, 0);
+      // the cloud itself is drawn from the snapshot, in smoke.ts
+      if (kind === 'smoke') return burst(p, up, dust, 20, 2.5);
       if (kind === 'flash') {
         this.flash(p, 9);
         return burst(p, up, sparks, 30, 7);

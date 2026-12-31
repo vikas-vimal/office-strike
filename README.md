@@ -56,6 +56,10 @@ the end of the arc is the real flight), and a circle lies on the floor or wall t
 the circle before it goes off. The kill list draws the gun or grenade from its model, so a new one needs
 no icon.
 
+The smoke grenade leaves a cloud that hides players, and their name tags, and hurts nobody. Bots do not
+throw it, and cannot see through it. Its numbers are in `src/content/grenades/smoke.ts`; the cloud is
+drawn in code (`src/client/scene/smoke.ts`), and its hiss is a sound file like the other grenades'.
+
 Add a throwable (banana, brick, ...): a file in `src/content/throwables` (damage, how many at spawn,
 sound, a model or a plain block) and one entry in its `index.ts`. A model goes in `public/assets/models`.
 These funny items are switched off for now: `FUNNY_ITEMS` in that `index.ts` brings them back.

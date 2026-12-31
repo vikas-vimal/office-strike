@@ -8,7 +8,7 @@ const player = (i: number): PlayerSnapshot => ({
   grounded: true, climb: null, firingLeft: 0.2333333333, health: 100, alive: true, ammo: 30, reserve: 90, weapon: 'rifle', reloading: false, grenades: { frag: 3, flash: 3 }, throwWait: 0,
   items: ['banana', 'brick'], itemWait: 0, gunsEmpty: false, kills: 2, deaths: 1, lastSeq: 1234,
 });
-const snap: HostMsg = { t: 'snap', snap: { timeMs: 16666.666666666668, remainingSec: 583.3333333333334, grenades: [], thrown: [], bags: [], players: Array.from({ length: 15 }, (_, i) => player(i)) } };
+const snap: HostMsg = { t: 'snap', snap: { timeMs: 16666.666666666668, remainingSec: 583.3333333333334, grenades: [], thrown: [], bags: [], smokes: [], players: Array.from({ length: 15 }, (_, i) => player(i)) } };
 
 it('sends a full match snapshot in under a fifth of the plain text size', async () => {
   const packed = await pack(snap);

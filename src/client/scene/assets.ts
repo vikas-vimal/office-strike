@@ -100,6 +100,21 @@ function prepareThrown(raw: THREE.Object3D, size: number, measure: (s: THREE.Vec
 const tall = (s: THREE.Vector3) => s.y;
 const longest = (s: THREE.Vector3) => Math.max(s.x, s.y, s.z);
 
+/** a copy of a model in another colour, with materials of its own, so the first one keeps its look */
+function tinted(source: THREE.Object3D, color: number): THREE.Object3D {
+  const model = source.clone();
+  model.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const paint = (m: THREE.MeshStandardMaterial) => {
+      const copy = m.clone();
+      copy.color.set(color);
+      return copy;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(paint) : paint(o.material as THREE.MeshStandardMaterial);
+  });
+  return model;
+}
+
 /** an item with no model is drawn as a plain block */
 function block({ block: shape }: ThrowableDef): THREE.Object3D {
   const [w, h, d] = shape!.size;
@@ -137,7 +152,8 @@ export async function loadAssets(onProgress: (fraction: number) => void, maxText
     clips: retargetClips(animations!.scene, animations!.animations, soldier!.scene),
     arms: arms!.scene,
     guns,
-    grenades: { frag: prepareThrown(frag!.scene, 0.17, tall), flash: prepareThrown(flash!.scene, 0.2, tall) },
+    // smoke comes first: it copies the flash model before that one is moved
+    grenades: { smoke: prepareThrown(tinted(flash!.scene, 0x6f7d6a), 0.2, tall), frag: prepareThrown(frag!.scene, 0.17, tall), flash: prepareThrown(flash!.scene, 0.2, tall) },
     items,
     props,
   };

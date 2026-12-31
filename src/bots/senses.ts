@@ -4,6 +4,7 @@
  */
 import { EYE, HEAD_RADIUS, HEIGHT } from '../core/constants';
 import { bodyPoints } from '../core/grenades';
+import { throughSmoke } from '../core/smoke';
 import type { PlayerId, PlayerSnapshot, Snapshot, Vec3 } from '../core/types';
 import { DEADLY } from './grenadeSense';
 import type { Sight } from './sight';
@@ -63,6 +64,8 @@ export function look(memory: Memory, me: PlayerSnapshot, snap: Snapshot, now: nu
     return away <= reach && (away <= BEHIND_M || Math.abs(wrap(yawTowards(me.pos, pos) - me.yaw)) <= halfView);
   };
 
+  const sees = (to: Vec3) => clear(eye, to) && !throughSmoke(eye, to, snap.smokes);
+
   const present = new Set<PlayerId>();
   for (const other of snap.players) {
     if (other.id === me.id || !other.alive) continue;
@@ -72,9 +75,9 @@ export function look(memory: Memory, me: PlayerSnapshot, snap: Snapshot, now: nu
     let visible = !blind && noticeable(other.id) && inView(other.pos, skill.viewDistance);
     if (visible) {
       const { chest } = bodyPoints(other.pos, other.crouched);
-      if (!clear(eye, chest)) {
+      if (!sees(chest)) {
         const head = { x: other.pos.x, y: other.pos.y + (other.crouched ? HEIGHT.crouch : HEIGHT.stand) - HEAD_RADIUS, z: other.pos.z };
-        visible = headOnly = clear(eye, head);
+        visible = headOnly = sees(head);
       }
     }
     if (!visible) {

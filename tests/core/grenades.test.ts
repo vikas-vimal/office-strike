@@ -4,6 +4,7 @@ import { throwables } from '../../src/content/throwables';
 import { weapons } from '../../src/content/weapons';
 import { createMatch } from '../../src/core/match';
 import { createMover, type Mover } from '../../src/core/movement';
+import { throughSmoke } from '../../src/core/smoke';
 import type { MapDef, MatchEvent } from '../../src/core/types';
 import { cmd, flatMap } from '../helpers';
 
@@ -54,12 +55,27 @@ describe('grenades', () => {
     expect(boom[0]!.pos.y).toBeGreaterThan(-0.01);
     expect(boom[0]!.pos.z).toBeLessThan(-10);
   });
+  it('smoke leaves one cloud that lasts 15 seconds', () => {
+    const s = setup();
+    s.ticks(1, { grenade: 'smoke', pitch: lob });
+    s.ticks(100); // the 1.6 s fuse runs out
+    expect(s.match.snapshot().smokes).toHaveLength(1);
+    s.ticks(890);
+    expect(s.match.snapshot().smokes).toHaveLength(1);
+    s.ticks(20);
+    expect(s.match.snapshot().smokes).toHaveLength(0);
+  });
+  it('a line through smoke is hidden, and one passing beside it is not', () => {
+    const clouds = [{ pos: { x: 0, y: 1, z: -10 }, radius: 5 }];
+    expect(throughSmoke({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: -20 }, clouds)).toBe(true);
+    expect(throughSmoke({ x: 6, y: 1, z: 0 }, { x: 6, y: 1, z: -20 }, clouds)).toBe(false);
+  });
   it('gives three of each, and no more throws after the third', () => {
     const s = setup();
-    expect(s.player('a').grenades).toEqual({ frag: 3, flash: 3 });
+    expect(s.player('a').grenades).toEqual({ frag: 3, flash: 3, smoke: 2 });
     s.ticks(400, { grenade: 'frag', pitch: lob });
     expect(s.events.filter((e) => e.type === 'throw')).toHaveLength(3);
-    expect(s.player('a').grenades).toEqual({ frag: 0, flash: 3 });
+    expect(s.player('a').grenades).toEqual({ frag: 0, flash: 3, smoke: 2 });
   });
   it('needs 2 seconds between throws, whichever grenade comes next', () => {
     const s = setup();
@@ -69,7 +85,7 @@ describe('grenades', () => {
     s.ticks(112);
     s.ticks(1, { grenade: 'flash', pitch: lob });
     expect(thrown()).toBe(1);
-    expect(s.player('a').grenades).toEqual({ frag: 2, flash: 3 }); // a refused throw costs nothing
+    expect(s.player('a').grenades).toEqual({ frag: 2, flash: 3, smoke: 2 }); // a refused throw costs nothing
     expect(s.player('a').throwWait).toBeGreaterThan(0);
     s.ticks(8);
     expect(s.player('a').throwWait).toBe(0);

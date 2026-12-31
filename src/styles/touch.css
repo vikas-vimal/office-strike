@@ -27,6 +27,7 @@ body:not(.editing) .hud-off { display: none !important; }
 #touch-reload { right: calc(22 * var(--u) + var(--safe-r)); bottom: calc(8 * var(--u) + var(--safe-b)); }
 #touch-grenade-frag { --s: calc(13 * var(--u)); right: calc(31 * var(--u) + var(--safe-r)); bottom: calc(26 * var(--u) + var(--safe-b)); }
 #touch-grenade-flash { --s: calc(13 * var(--u)); right: calc(39 * var(--u) + var(--safe-r)); bottom: calc(8 * var(--u) + var(--safe-b)); }
+#touch-grenade-smoke { --s: calc(13 * var(--u)); right: calc(39 * var(--u) + var(--safe-r)); bottom: calc(43 * var(--u) + var(--safe-b)); }
 #touch-pause { --s: max(40px, calc(10 * var(--u))); left: calc(32 * var(--u) + var(--safe-l)); top: calc(3 * var(--u) + var(--safe-t)); }
 .tstick { --s: calc(31 * var(--u)); width: var(--s); height: var(--s); left: calc(9 * var(--u) + var(--safe-l)); bottom: calc(7 * var(--u) + var(--safe-b)); box-sizing: border-box; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.3); background: rgba(8,12,16,.28); display: flex; align-items: center; justify-content: center; }
 .tstick i { width: 42%; height: 42%; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 1px 6px rgba(0,0,0,.5); pointer-events: none; }

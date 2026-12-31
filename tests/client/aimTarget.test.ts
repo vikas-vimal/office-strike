@@ -29,6 +29,11 @@ describe('whom the crosshair is on', () => {
   it('shows a player whose head is over low cover', () => {
     expect(target([wall(1.2)])(eye, ahead, [player('a', 0, -10)], 'me', 0)?.id).toBe('a');
   });
+  it('never shows through smoke', () => {
+    const aim = target();
+    expect(aim(eye, ahead, [player('a', 0, -10)], 'me', 0)?.id).toBe('a');
+    expect(aim(eye, ahead, [player('a', 0, -10)], 'me', 50, [{ pos: { x: 0, y: 1, z: -5 }, radius: 2 }])).toBeNull();
+  });
   it('ignores me and the dead', () => {
     expect(target()(eye, ahead, [player('me', 0, -10), player('gone', 0, -12, { alive: false })], 'me', 0)).toBeNull();
   });

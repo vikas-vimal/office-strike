@@ -46,6 +46,7 @@ describe('the hand after the guns', () => {
     s.ticks(1, { item: 'frag' });
     expect(s.me().weapon).toBe('flash');
     for (let i = 0; i < 3; i++) { s.ticks(1, { grenade: 'flash', pitch: 1 }); s.ticks(121); }
+    for (let i = 0; i < 2; i++) { s.ticks(1, { grenade: 'smoke', pitch: 1 }); s.ticks(121); }
     expect(s.me().weapon).toBe('');
   });
 });

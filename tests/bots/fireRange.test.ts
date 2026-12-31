@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { engage } from '../../src/bots/behaviours/engage';
 import type { Situation } from '../../src/bots/behaviours/types';
-import { createMemory, distance, type Contact } from '../../src/bots/senses';
+import { createMemory, distance, look, type Contact } from '../../src/bots/senses';
 import { difficulties } from '../../src/content/difficulties';
 import { weapons } from '../../src/content/weapons';
 import { createMover, type Mover } from '../../src/core/movement';
+import type { PlayerSnapshot, Snapshot } from '../../src/core/types';
 import { cmd } from '../helpers';
 import { botMatch, yard } from './helpers';
 
@@ -112,5 +113,19 @@ describe('in a match', () => {
     expect(closest).toBeLessThan(75);
     expect(shots.length).toBeGreaterThan(0);
     for (const s of shots) expect(s.away).toBeLessThan((s.weapon === 'sniper' ? 75 : 25) + 2);
+  });
+});
+
+describe('smoke', () => {
+  it('hides a player in the open once a cloud lies between', () => {
+    const me = { id: 'bot:1', pos: { x: 0, y: 0, z: 0 }, yaw: 0, crouched: false, alive: true } as unknown as PlayerSnapshot;
+    const them = { ...me, id: 'me', pos: { x: 0, y: 0, z: -20 } };
+    const snap = { players: [me, them], bags: [], grenades: [], smokes: [] } as unknown as Snapshot;
+    const memory = createMemory();
+    const looker = { skill: high, clear: () => true, noticeable: () => true };
+    look(memory, me, snap, 100, looker);
+    expect(memory.contacts.get('me')?.visible).toBe(true);
+    look(memory, me, { ...snap, smokes: [{ id: 1, pos: { x: 0, y: 1, z: -10 }, radius: 5, left: 15 }] }, 100.1, looker);
+    expect(memory.contacts.get('me')?.visible).toBe(false);
   });
 });

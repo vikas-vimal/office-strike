@@ -8,6 +8,7 @@ import { handKinds } from './hand';
 import { faceNormal, segmentBox, segmentPlayer } from './hit';
 import { createLoot, type Bag } from './loot';
 import type { Mover } from './movement';
+import type { Cloud } from './smoke';
 import { pickSpawn } from './spawn';
 import { createItems, type Throwables } from './throwables';
 import { aimDir } from './aim';
@@ -18,6 +19,8 @@ const INPUT_QUEUE_MAX = 6;
 const INPUT_BACKLOG = 2;
 const BULLET_LIFE_SEC = 3;
 const BAG_MAX_MAGS = 2;
+/** a cloud is centred this far above where its grenade went off */
+const SMOKE_LIFT = 1;
 
 interface Player {
   id: PlayerId;
@@ -69,6 +72,8 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
   const near = createBoxIndex(map.boxes);
   const players = new Map<PlayerId, Player>();
   let bullets: Bullet[] = [];
+  let smokes: Cloud[] = [];
+  let nextSmokeId = 1;
   let timeMs = 0;
   let ended = false;
 
@@ -145,6 +150,7 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
           if (target?.alive && amount > 0) damage(target, owner, amount, def.id, events);
         },
         flash: (id, seconds, strength) => events.push({ type: 'flash', id, seconds, strength }),
+        smoke: (radius, seconds) => smokes.push({ id: nextSmokeId++, pos: { x: pos.x, y: pos.y + SMOKE_LIFT, z: pos.z }, radius, left: seconds }),
       });
     }
   }
@@ -356,6 +362,8 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
       for (const p of players.values()) updatePlayer(p, dt, events);
       bullets = bullets.filter((b) => updateBullet(b, dt, events));
       flyItems(dt, events);
+      for (const cloud of smokes) cloud.left -= dt;
+      smokes = smokes.filter((cloud) => cloud.left > 1e-9);
       burstGrenades(dt, events);
       loot.expire(timeMs);
       if (timeMs >= durationSec * 1000 - 1e-6) {
@@ -371,6 +379,7 @@ export function createMatch({ map, mover, weapons, grenades, throwables, duratio
         grenades: thrown.list(),
         thrown: items.list(),
         bags: loot.list(),
+        smokes: smokes.map((cloud) => ({ ...cloud, pos: { ...cloud.pos } })),
         players: [...players.values()].map((p) => ({
           id: p.id, name: p.name, teamId: p.id, pos: p.body.pos, velY: p.body.velY, yaw: p.yaw, pitch: p.pitch,
           crouched: p.body.crouched, grounded: p.body.grounded ?? true, climb: p.body.climb ?? null, firingLeft: p.body.firingLeft ?? 0, health: p.health, alive: p.alive, ...inHand(p),

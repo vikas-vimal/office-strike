@@ -12,7 +12,7 @@ export interface ActionDef {
   formerly?: string;
 }
 
-const GRENADE_KEYS: Record<string, string> = { frag: 'KeyG', flash: 'KeyF' };
+const GRENADE_KEYS: Record<string, string> = { frag: 'KeyG', flash: 'KeyF', smoke: 'KeyX' };
 
 export const grenadeAction = (grenade: string): string => `grenade:${grenade}`;
 export const weaponAction = (weapon: string): string => `weapon:${weapon}`;

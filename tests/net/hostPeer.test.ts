@@ -16,7 +16,7 @@ function setup() {
 
 it('sends snapshots compressed on the fast channel and the rest as text', async () => {
   const s = setup();
-  s.net.send('all', { t: 'snap', snap: { timeMs: 1, remainingSec: 1, players: [], grenades: [], thrown: [], bags: [] } });
+  s.net.send('all', { t: 'snap', snap: { timeMs: 1, remainingSec: 1, players: [], grenades: [], thrown: [], bags: [], smokes: [] } });
   s.net.send('g', { t: 'full' });
   await vi.waitFor(() => expect(s.sent.fast).toHaveLength(1));
   expect(s.sent.safe).toEqual(['{"t":"full"}']);

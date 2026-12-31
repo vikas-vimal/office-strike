@@ -12,6 +12,7 @@ import { createLootBags } from './scene/lootBags';
 import { createGrenadeProps, createItemProps } from './scene/props';
 import { createSoldierFactory, type Soldier } from './scene/soldier';
 import { createScopeBlur } from './scene/sights/scopeBlur';
+import { createSmoke } from './scene/smoke';
 import { createViewModel } from './scene/viewModel';
 import type { Look } from './scene/look';
 import { createWorld } from './scene/world';
@@ -57,6 +58,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: MapDef, assets: A
   const syncGrenades = createGrenadeProps(world.scene, assets.grenades);
   const syncBags = createLootBags(world.scene);
   const syncItems = createItemProps(world.scene, assets.items);
+  const smoke = createSmoke(world.scene, quality === 'high');
   const makeSoldier = createSoldierFactory(assets);
   const soldiers = new Map<string, Soldier>();
   let myId = '';
@@ -103,6 +105,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: MapDef, assets: A
       syncGrenades(snap.grenades);
       syncBags(snap.bags, performance.now() / 1000);
       syncItems(snap.thrown);
+      smoke.sync(snap.smokes);
       flying = [...snap.grenades, ...snap.thrown.filter((i) => !i.lying)].map((i) => i.pos);
       lying = [...snap.bags.map((b) => `bag${b.id}`), ...snap.thrown.filter((i) => i.lying).map((i) => `item${i.id}`)].join();
     },
@@ -169,6 +172,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: MapDef, assets: A
     },
     dispose(): void {
       scopeBlur.dispose();
+      smoke.dispose();
       renderer.dispose();
     },
   };
