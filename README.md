@@ -163,6 +163,10 @@ second time. `tests/assets.test.ts` fails if a file breaks these rules.
 The site is static. `api/server.ts` serves room codes over WebSockets and needs Redis (`REDIS_URL`).
 Deploy with `vercel --prod`. `signal/worker.ts` stays as the Cloudflare version and for local `npm run signal`.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 Code: MIT (see `LICENSE`). Models, textures and skies in `public/assets` keep their own licenses,
