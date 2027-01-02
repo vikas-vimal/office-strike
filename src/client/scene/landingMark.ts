@@ -1,9 +1,8 @@
 /**
- * Where an aimed grenade or item lands: one glowing circle on the floor or wall, at the end of the arc.
- * It is as big to the eye far away as near. A circle flat on the floor is a thin line from a standing
- * eye, so where it would be seen too edge-on it leans towards the eye, just enough to read as a circle.
- * A throw that goes off in the air has the circle facing the thrower. Nothing hides it, so it cannot
- * sink into the floor or flicker.
+ * Where an aimed grenade or item lands: one glowing circle lying on the surface it hits (floor, wall or
+ * ledge), at the end of the arc. It is as big to the eye far away as near. Where something is in front of
+ * it, as when the throw goes in through a window, only a faint trace shows through.
+ * A throw that goes off in the air has the circle facing the thrower.
  */
 import * as THREE from 'three';
 import type { Aim } from '../../core/grenades';
@@ -11,8 +10,8 @@ import type { Vec3 } from '../../core/types';
 
 /** radius in metres: so much for each metre from the eye, kept between the two */
 const RADIUS = { perMetre: 0.045, least: 0.45, most: 2 };
-/** the least of its round that the eye is ever shown: 1 is face on, 0 is edge on */
-const ROUND = 0.4;
+/** how much of the circle shows through what is in front of it */
+const THROUGH = 0.22;
 /** metres off the surface */
 const LIFT = 0.04;
 const BRIGHT = 0xffe58a;
@@ -54,14 +53,17 @@ function disc(): THREE.BufferGeometry {
 }
 
 export function createLandingMark(scene: THREE.Scene) {
-  const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
-  const mark = new THREE.Mesh(disc(), material);
-  mark.renderOrder = 10;
+  const look = { vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide };
+  const shape = disc();
+  const mark = new THREE.Mesh(shape, new THREE.MeshBasicMaterial(look));
+  /** the part behind something: drawn only where the depth test would otherwise hide it */
+  const ghost = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ ...look, depthFunc: THREE.GreaterDepth, opacity: THROUGH }));
+  mark.add(ghost);
+  mark.renderOrder = ghost.renderOrder = 10;
   mark.visible = false;
   scene.add(mark);
   const normal = new THREE.Vector3();
   const toEye = new THREE.Vector3();
-  const lean = new THREE.Vector3();
 
   return {
     show(toss: Aim | null, eye: Vec3): void {
@@ -74,11 +76,6 @@ export function createLandingMark(scene: THREE.Scene) {
       const { face } = toss;
       if (face) normal.set(face.x, face.y, face.z);
       else normal.copy(toEye);
-      const seen = normal.dot(toEye);
-      if (seen < ROUND) {
-        lean.copy(normal).addScaledVector(toEye, -seen).normalize();
-        normal.copy(toEye).multiplyScalar(ROUND).addScaledVector(lean, Math.sqrt(1 - ROUND * ROUND)).normalize();
-      }
       mark.position.set(spot.x, spot.y, spot.z).addScaledVector(normal, LIFT);
       mark.quaternion.setFromUnitVectors(UP, normal);
       mark.scale.setScalar(THREE.MathUtils.clamp(away * RADIUS.perMetre, RADIUS.least, RADIUS.most));

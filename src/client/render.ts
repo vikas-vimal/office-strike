@@ -53,7 +53,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: MapDef, assets: A
   const scopeBlur = createScopeBlur(renderer);
   const effects = createEffects(world.scene);
   const landing = createLandingMark(world.scene);
-  /** drawn last, over the hands */
+  /** drawn after the world, whose depth hides it, and before the hands */
   const overlay = new THREE.Scene();
   const arc = createThrowArc(overlay);
   const syncGrenades = createGrenadeProps(world.scene, assets.grenades);
@@ -171,11 +171,12 @@ export function createRenderer(canvas: HTMLCanvasElement, map: MapDef, assets: A
       renderer.clear();
       renderer.render(world.scene, camera);
       if (scoped) scopeBlur.draw(SCOPE_RADIUS);
-      else if (view.alive) {
+      // while the depth buffer still holds the world
+      if (view.alive && view.toss) renderer.render(overlay, camera);
+      if (!scoped && view.alive) {
         renderer.clearDepth();
         renderer.render(gun.scene, gun.camera);
       }
-      if (view.alive && view.toss) renderer.render(overlay, camera);
       if (!view.alive || !sight) return null;
       return scoped || gun.sighted() ? sight.kind : null;
     },

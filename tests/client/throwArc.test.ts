@@ -11,8 +11,15 @@ function looking(fov = 78, aspect = 16 / 10, pitch = 0) {
   camera.updateMatrixWorld();
   return camera;
 }
-/** a throw that first lands on the floor `metres` ahead; the line needs only where it lands */
-const landingAt = (metres: number) => [{ x: 0, y: 1.6, z: 0 }, { x: 0, y: 0, z: -metres }];
+/** a throw that first lands on the floor `metres` ahead: gravity's curve from the eye, as the game flies it */
+function landingAt(metres: number) {
+  const time = metres / 23;
+  const rise = (-1.6 + 0.5 * 12.85 * time ** 2) / time;
+  return Array.from({ length: 61 }, (_, i) => {
+    const t = (time * i) / 60;
+    return { x: 0, y: 1.6 + rise * t - 0.5 * 12.85 * t ** 2, z: (-metres * i) / 60 };
+  });
+}
 /** a flat desktop window, a squarer one, a phone held sideways and a very wide screen */
 const WINDOWS = [16 / 10, 4 / 3, 19.5 / 9, 21 / 9];
 /** aimed, and where that throw lands: down, level, raised, lobbed */
@@ -84,9 +91,11 @@ it('is one round arc over the right half of the screen, with no corner and no wi
       const camera = looking(78, aspect, pitch);
       arc.show(landingAt(metres), camera);
       const seen = onScreen(spine(camera));
-      // walking from the edge to the spot it only ever turns one way, and never sharply
-      for (let i = 2; i < seen.length; i++) {
-        const [a, b, c] = [seen[i - 2]!, seen[i - 1]!, seen[i]!];
+      // walking from the edge to the spot it only ever turns one way, and never sharply; a step of a few
+      // pixels shows no direction, so it is taken with the next
+      const steps = seen.reduce((kept, p) => (Math.hypot((p.x - kept.at(-1)!.x) * aspect, p.y - kept.at(-1)!.y) < 0.03 ? kept : [...kept, p]), [seen[0]!]);
+      for (let i = 2; i < steps.length; i++) {
+        const [a, b, c] = [steps[i - 2]!, steps[i - 1]!, steps[i]!];
         const one = Math.atan2(b.y - a.y, (b.x - a.x) * aspect);
         const two = Math.atan2(c.y - b.y, (c.x - b.x) * aspect);
         const turn = Math.atan2(Math.sin(two - one), Math.cos(two - one));
@@ -113,15 +122,40 @@ it('is thick close by and thins as it goes away', () => {
 
 it('ends exactly on the spot where the throw first lands, at any angle and in any window', () => {
   const flight = landingAt(20);
+  const spot = new THREE.Vector3(0, 0, -20);
   for (const pitch of [-1.2, -0.3, 0, 0.45, 0.9]) {
     for (const aspect of WINDOWS) {
       const { arc, spine } = setup();
       const camera = looking(78, aspect, pitch);
       arc.show(flight, camera);
       const end = spine(camera).at(-1)!.world;
-      expect(end.x).toBeCloseTo(0, 3);
-      expect(end.y).toBeCloseTo(0, 3);
-      expect(end.z).toBeCloseTo(-20, 3);
+      const ahead = (v: THREE.Vector3) => -v.clone().applyMatrix4(camera.matrixWorldInverse).z;
+      if (ahead(spot) < 1) continue; // behind the lens: nothing of the spot can be seen
+      const [a, b] = [end.clone().project(camera), spot.clone().project(camera)];
+      expect(a.x).toBeCloseTo(b.x, 3);
+      expect(a.y).toBeCloseTo(b.y, 3);
+      expect(ahead(spot) - ahead(end)).toBeGreaterThan(0.05); // a little nearer, so the floor does not eat it
+      expect(ahead(spot) - ahead(end)).toBeLessThan(0.2); // and never so much that a wall stops hiding it
+    }
+  }
+});
+
+it('is the real flight beyond arm\u2019s reach, so it goes through a window as the grenade does', () => {
+  // a real flight that drops as it goes, aimed a little up
+  const flight = Array.from({ length: 41 }, (_, i) => ({ x: 0, y: 1.6 + 0.1 * i * 0.4 - 0.012 * (i * 0.4) ** 2, z: -i * 0.4 }));
+  /** the real flight's height on screen at a distance ahead */
+  const heightAt = (camera: THREE.PerspectiveCamera, z: number) =>
+    new THREE.Vector3(0, 1.6 - 0.1 * z - 0.012 * z ** 2, z).project(camera);
+  for (const aspect of WINDOWS) {
+    const { arc, spine } = setup();
+    const camera = looking(78, aspect, 0.1);
+    arc.show(flight, camera);
+    const beyond = spine(camera).filter((p) => p.world.z < -6.5);
+    expect(beyond.length).toBeGreaterThan(5);
+    for (const p of beyond) {
+      const real = heightAt(camera, p.world.z);
+      expect(Math.abs(p.screen.x - real.x)).toBeLessThan(0.005);
+      expect(Math.abs(p.screen.y - real.y)).toBeLessThan(0.01);
     }
   }
 });
@@ -134,7 +168,7 @@ it('stays whole when the throw lands at your feet or behind the lens', () => {
   }
 });
 
-it('is unbroken and see-through, with a soft edge, and is never hidden', () => {
+it('is unbroken and see-through, with a soft edge, and is hidden by what is in front of it', () => {
   const { arc, mesh, vertices } = setup();
   arc.show(landingAt(12), looking());
   const index = mesh.geometry.getIndex()!;
@@ -152,5 +186,6 @@ it('is unbroken and see-through, with a soft edge, and is never hidden', () => {
   expect(alpha.slice(0, ACROSS).at(0)).toBe(0);
   expect(alpha.slice(0, ACROSS).at(-1)).toBe(0);
   expect(mesh.material.transparent).toBe(true);
-  expect(mesh.material.depthTest).toBe(false);
+  expect(mesh.material.depthTest).toBe(true);
+  expect(mesh.material.depthWrite).toBe(false);
 });
