@@ -9,6 +9,6 @@ it('lets a bullet pass over a bonnet that is lower than the roof', () => {
   const tops = Array.from({ length: 41 }, (_, i) => topAt('car-red', -1.9 + i * 0.095));
   expect(Math.min(...tops)).toBeLessThan(Math.max(...tops) * 0.7);
 });
-it('no longer makes the cargo truck one solid block', () => {
-  expect(PROPS['truck-cargo'].solids.length).toBeGreaterThan(10);
+it('no longer makes an army truck one solid block', () => {
+  expect(PROPS['truck-kamaz'].solids.length).toBeGreaterThan(10);
 });

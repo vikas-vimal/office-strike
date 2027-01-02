@@ -158,9 +158,14 @@ It cuts `animations.glb` down to the clips the game plays, shrinks textures over
 `scripts/asset-budgets.ts`, and replaces "transmission" glass, which makes the whole scene be drawn a
 second time. `tests/assets.test.ts` fails if a file breaks these rules.
 
-A new or changed vehicle model also needs its walking and bullet boxes made again. Add its id to
-the list in `scripts/bake-solids.mjs`, run `node scripts/bake-solids.mjs`, and use `vehicle('<id>')`
-in `src/content/props.ts`.
+### Adding a vehicle
+
+1. Download the `.glb`, check that its licence allows reuse, and name it after its new id.
+2. Add the id with its real length to `scripts/vehicle-imports.ts`, then run
+   `node scripts/import-vehicle.mjs <download folder> <id>` (same packages as above).
+3. Add the id to the list in `scripts/bake-solids.mjs` and run it. This makes its walking and bullet boxes.
+4. Add `vehicle('<id>')` to `src/content/props.ts`, place it in a map, and credit the author in
+   `public/assets/LICENSES.md` and on the Credits page.
 
 ## Hosting on Vercel
 

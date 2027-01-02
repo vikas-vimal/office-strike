@@ -54,19 +54,23 @@ const office: Yard = (b, x, z) => {
   b.prop('wooden-pallet', x + 1, z - 1.5);
 };
 
+/** the big trucks that haul to the site, each in its turn */
+const HAULERS = ['truck-dump', 'truck-kamaz', 'truck-ural'] as const;
+let hauled = 0;
+
 const pipeYard: Yard = (b, x, z) => {
   for (const [dx, dz] of [[-5, -3], [-3.4, -3], [-1.8, -3], [-4.2, 3], [-2.6, 3]] as const) {
     b.decorate('culvert', x + dx, 0, z + dz, 1.45, Math.PI / 2);
     b.boxes.push({ kind: 'prop', hidden: true, center: { x: x + dx, y: 0.72, z: z + dz }, size: { x: 1.45, y: 1.45, z: 2 } });
   }
-  b.prop('truck-cargo', x + 4, z, 1);
+  b.prop(HAULERS[hauled++ % HAULERS.length]!, x + 4, z, 1);
   b.prop('tyre', x + 1, z + 5);
   b.prop('sandbags', x - 5, z + 7);
   b.decorate('puddle', x, 0, z, 1.8, b.random() * 6);
 };
 
 const parking: Yard = (b, x, z) => {
-  const cars = ['truck-rusty', 'car-red', 'covered-car', 'truck-farm', 'car-wagon', 'car-van-small'] as const;
+  const cars = ['pickup', 'truck-dumper', 'van-zuk', 'truck-ural', 'covered-car', 'van-black'] as const;
   for (const dx of [-5, 0, 5]) if (b.random() < 0.8) b.prop(b.pick([...cars]), x + dx, z - 1 + b.random() * 2, b.pick([1, 3]));
   b.prop('barrier', x - 6, z + 5);
   b.prop('tyre', x + 3, z + 4);

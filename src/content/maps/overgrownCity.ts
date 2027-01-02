@@ -38,13 +38,25 @@ function ruin(x: number, z: number): void {
   for (let i = 0; i < 9; i++) bush(x + (b.random() - 0.5) * (w + 3), z + (i % 2 ? 1 : -1) * (d / 2 + 0.6));
 }
 
-const WRECKS = ['car-sedan-white', 'car-red', 'car-sedan-brown', 'car-wagon', 'car-crashed', 'car-van-small', 'truck-rusty', 'truck-farm', 'covered-car'] as const;
+/** one destroyed car, narrow enough for the avenue and the pavement */
+const WRECKS = ['wreck-derby', 'car-crashed', 'car-sedan-white', 'car-wagon', 'car-red'] as const;
+/** heaps of two burnt cars, for the open plots */
+const PILEUPS = ['wreck-burnt', 'wreck-police'] as const;
 let parked = 0;
-/** an abandoned car, the next model in turn so neighbours never match */
-function car(x: number, z: number, turn = b.pick([0, 2])): void {
-  b.prop(WRECKS[(parked++ * 4) % WRECKS.length]!, x, z, turn);
+let piled = 0;
+/** weeds round a wreck that has stood here for years */
+function overgrow(x: number, z: number): void {
   bush(x + 2.9, z + 0.8);
   for (let i = 0; i < 7; i++) b.decorate('grass', x - 3 + b.random() * 6, 0, z - 1.8 + b.random() * 3.6, 0.25 + b.random() * 0.3, b.random() * 6);
+}
+/** an abandoned car, the next model in turn so neighbours never match */
+function car(x: number, z: number, turn = b.pick([0, 2])): void {
+  b.prop(WRECKS[parked++ % WRECKS.length]!, x, z, turn);
+  overgrow(x, z);
+}
+function pileup(x: number, z: number, turn = b.pick([0, 1, 2, 3])): void {
+  b.prop(PILEUPS[piled++ % PILEUPS.length]!, x, z, turn);
+  overgrow(x, z);
 }
 
 /** what a city leaves behind on the pavement */
@@ -58,7 +70,7 @@ const litter = (x: number, z: number) => b.pick([
 
 const layouts: ((x: number, z: number) => void)[] = [
   ruin,
-  (x, z) => { car(x - 3, z - 3); car(x + 4, z + 3); tree(x + 3, z - 6); },
+  (x, z) => { (parked % 3 ? pileup : car)(x - 4, z - 3); car(x + 4, z + 4); tree(x + 3, z - 6); },
   (x, z) => { // rubble mound
     for (let i = 0; i < 5; i++) b.add('rubble', x + i * 0.3, 0, z - i * 0.2, 8 - i * 1.4, (i + 1) * 0.34, 7 - i * 1.2);
     b.crate(x + 6, z + 4);
@@ -106,8 +118,8 @@ for (let i = 0; i < count; i++) {
   }
 }
 for (let z = -119; z <= 119; z += 17) car((z / 17) % 2 ? 4 : -4, z, 1);
-b.prop('truck-cargo', -3, 56, 0);
-b.prop('truck-cargo', 4, -69, 1);
+pileup(-4, 56, 0);
+pileup(4, -69, 1);
 for (let i = 0; i < (HALF * 2) ** 2 / 144; i++) b.decorate('grass', -HALF + b.random() * HALF * 2, 0, -HALF + b.random() * HALF * 2, 0.3 + b.random() * 0.5, b.random() * 6);
 b.spawns.push({ x: 0, y: 0, z: 18 }, { x: 0, y: 0, z: -18 }, { x: 5, y: 0, z: HALF - 8 }, { x: -5, y: 0, z: 8 - HALF });
 

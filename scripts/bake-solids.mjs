@@ -8,9 +8,9 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 
-const VEHICLES = ['car-sedan-white', 'car-red', 'car-sedan-brown', 'car-wagon', 'car-crashed', 'car-van-small', 'truck-rusty', 'truck-farm', 'truck-cargo', 'covered-car'];
-const CELL = 0.3; // metres across one column
-const STEP = 0.18; // heights are rounded to this, so that near-equal columns join
+const VEHICLES = ['car-sedan-white', 'car-red', 'car-sedan-brown', 'car-wagon', 'car-crashed', 'car-van-small', 'covered-car', 'wreck-police', 'wreck-burnt', 'wreck-derby', 'truck-ural', 'truck-kamaz', 'truck-army', 'truck-dump', 'truck-dumper', 'truck-box', 'trailer', 'pickup', 'sedan-grey', 'coupe-red', 'van-zuk', 'van-black'];
+const CELL = 0.36; // metres across one column
+const STEP = 0.2; // heights are rounded to this, so that near-equal columns join
 const GROUND = 0.1; // anything flatter than this is the ground patch of a scan
 const GAP = 0.3; // room under a body that is worth leaving open
 

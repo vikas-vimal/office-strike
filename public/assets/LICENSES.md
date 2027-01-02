@@ -16,6 +16,21 @@ Changes made: simplified, textures resized and re-compressed, rescaled and re-ce
 | truck-rusty | Rusty Old Truck (Free Raw Scan) | Renafox | https://sketchfab.com/3d-models/rusty-old-truck-free-raw-scan-b811ddeee5db4508b3815c64a9d6ab7e |
 | truck-farm | Farm Truck (Free Raw Scan) | Renafox | https://sketchfab.com/3d-models/farm-truck-free-raw-scan-1cd8895e61bd40409e70330e9807cd12 |
 | truck-cargo | M35 2½-ton Cargo Truck (Raw Scan) | Renafox | https://sketchfab.com/3d-models/m35-212-ton-cargo-truck-raw-scan-10d8bfecd24c48519d4fd327b905edb0 |
+| wreck-police | Free Burned Police Cars | Renafox | https://sketchfab.com/3d-models/free-burned-police-cars-ad16f7085cb047b494997cf9efed5059 |
+| wreck-burnt | Burned-out Cars | Renafox | https://sketchfab.com/3d-models/burned-out-cars-701066df6b914fd08318524c7ccd96a7 |
+| wreck-derby | Wrecked Derby Demolition Car (Raw Scan) | Sircher | https://sketchfab.com/3d-models/wrecked-derby-demolition-car-raw-scan-bcc563761abf441db87749b7a4578953 |
+| truck-ural | Ural 4320 | Brout | https://sketchfab.com/3d-models/ural-4320-f953c51a5dbc4a15949f4dcc0905c4e8 |
+| truck-kamaz | Kamaz 5330 | Brout | https://sketchfab.com/3d-models/kamaz-5330-e86a62f4b8c84e03b2c6e32c51474bc7 |
+| truck-army | Military Truck 1/2 Ton | Arion Digital | https://sketchfab.com/3d-models/military-truck-12-ton-5d19c751b12849eeb390d637b2b686a1 |
+| truck-dump | Kenworth T-800 | danieljorge435 | https://sketchfab.com/3d-models/kenworth-t-800-f0b7ca0f694c4213b799677e49041896 |
+| truck-dumper | Small Dump Truck (free scan) | Léonard_Doye / Leoskateman | https://sketchfab.com/3d-models/small-dump-truck-free-scan-ac775d1288e84833b3d1ed9fced5b228 |
+| truck-box | LCT 3000 '95 - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/lct-3000-95-low-poly-model-663a0953c038434a918cb85725c88ffa |
+| trailer | Semi Trailer | NoblecatSoft | https://sketchfab.com/3d-models/semi-trailer-f507a422e9344e76934c5fbf06eb81d7 |
+| pickup | Lightbody Lifted '85 - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/lightbody-lifted-85-low-poly-model-67beae18c3d24be68f9c8f0ec382d8e3 |
+| sedan-grey | Fairheaven LT '80 - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/fairheaven-lt-80-low-poly-model-e2678da920cc4be68dbc193727919ffb |
+| coupe-red | Doutrive '78 - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/doutrive-78-low-poly-model-30700a84311c4bea9ef722f0773ce92a |
+| van-zuk | (FREE) Żuk 3D model | Lionsharp Studios | https://sketchfab.com/3d-models/free-zuk-3d-model-bb4OJb5V4L0hgYjM3vtGvPB7ZMt |
+| van-black | Shvan '92 - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/shvan-92-low-poly-model-09d718c9cf72401b8534d265a06a803f |
 | excavator | Excavator Animation | tori1243 | https://sketchfab.com/3d-models/excavator-animation-940258497f9f4eba9710bb359a9e777e |
 | rifle | AK-74M Assault Rifle | FJH | https://sketchfab.com/3d-models/ak-74m-assault-rifle-9084c3bae8224d338103997bc3101480 |
 | arms | First Person arms | DJMaesen (bumstrum) | https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987 |

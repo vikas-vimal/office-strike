@@ -65,7 +65,7 @@ const freight: ((x: number, z: number) => void)[] = [
   (x, z) => { prop('dumpster', x, z, 1); },
 ];
 /** vehicles being shipped */
-const VEHICLES: PropId[] = ['car-sedan-white', 'truck-cargo', 'car-red', 'truck-farm', 'covered-car', 'car-wagon'];
+const VEHICLES: PropId[] = ['trailer', 'sedan-grey', 'truck-box', 'van-zuk', 'coupe-red', 'truck-army', 'van-black', 'covered-car'];
 let shipped = 0;
 const vehicle = (x: number, z: number, turn: number) => prop(VEHICLES[shipped++ % VEHICLES.length]!, x, z, turn);
 
