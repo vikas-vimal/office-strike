@@ -192,6 +192,10 @@ export function createWorld(map: MapDef, look: Look, models: Map<string, Part[]>
   return {
     scene,
     sight,
+    /** draw the shadows again with the next frame, whether or not anything seems to have changed */
+    reshade(): void {
+      sun.shadow.needsUpdate = high;
+    },
     /** call once the camera is placed, before asking what is in sight */
     look(camera: THREE.PerspectiveCamera): void {
       sight.look(camera);

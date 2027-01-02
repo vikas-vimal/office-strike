@@ -4,6 +4,8 @@ export function createLoop(tickHz: number, step: (dtSec: number) => void) {
   const dt = 1 / tickHz;
   let pending = 0;
   return {
+    /** seconds gone by that no step has taken in yet */
+    pending: (): number => pending,
     advance(elapsedSec: number): number {
       pending += elapsedSec;
       let ran = 0;

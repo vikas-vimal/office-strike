@@ -141,6 +141,17 @@ export function createViewModel(assets: Assets, high = true) {
   return {
     scene,
     camera,
+    /** builds everything that can be held and shows it all to `draw` at once, so nothing is built on first use */
+    warm(draw: () => void): void {
+      const ids = new Set([assets.guns, assets.launchers, assets.grenades, assets.items].flatMap((kind) => Object.keys(kind)));
+      const all = [...ids].flatMap((next) => {
+        if (!built.has(next)) built.set(next, build(next));
+        return built.get(next)!.objects;
+      });
+      rig.add(...all);
+      draw();
+      rig.remove(...all);
+    },
     /** true once the gun is up and its sight is in front of the eye */
     sighted: (): boolean => aimed > SIGHTED,
     fire(): void {

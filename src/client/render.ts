@@ -15,6 +15,8 @@ import { createRockets } from './scene/rockets';
 import { createSoldierFactory, type Soldier } from './scene/soldier';
 import { createScopeBlur } from './scene/sights/scopeBlur';
 import { createViewModel } from './scene/viewModel';
+import { joinedParts } from './scene/merge';
+import { drawAll, NOTHING, rehearsal, shadowSamples, type Props } from './scene/warmUp';
 import type { Look } from './scene/look';
 import { createWorld } from './scene/world';
 
@@ -101,17 +103,49 @@ export function createRenderer(canvas: HTMLCanvasElement, map: MapDef, assets: A
     return shown;
   }
 
+  /** puts what a snapshot says is on the map into the scene */
+  function props(snap: Props): void {
+    syncGrenades(snap.grenades.filter((g) => !rockets.flies(g.kind)));
+    rockets.sync(snap.grenades.filter((g) => rockets.flies(g.kind)), performance.now() / 1000);
+    syncBags(snap.bags, performance.now() / 1000);
+    syncItems(snap.thrown);
+    syncPickups(snap.pickups ?? [], performance.now() / 1000);
+    flying = [...snap.grenades, ...snap.thrown.filter((i) => !i.lying)].map((i) => i.pos);
+    lying = [...snap.bags.map((b) => `bag${b.id}`), ...snap.thrown.filter((i) => i.lying).map((i) => `item${i.id}`), ...(snap.pickups ?? []).map((b) => `pickup${b.id}`)].join();
+  }
+
+  /** draws everything a match can show, once, so that no shader is built while it is played (`warmUp.ts`) */
+  function warm(): void {
+    const [spawn] = map.spawns;
+    camera.position.set(spawn!.x, spawn!.y + EYE.stand, spawn!.z);
+    fitToCanvas(renderer, camera);
+    world.look(camera);
+    world.follow(camera, 0, [], '');
+    const soldier = makeSoldier(0);
+    const held = [assets.launchers, assets.grenades, assets.items].flatMap((kind) => Object.values(kind));
+    const samples = new THREE.Group().add(soldier.root, ...effects.samples(), ...shadowSamples(), ...[...held, ...Object.values(assets.guns).map((g) => g.model)].map((m) => joinedParts(m).clone()));
+    world.scene.add(samples);
+    props(rehearsal({ grenades: Object.keys(assets.grenades), items: Object.keys(assets.items), pickups: Object.keys(assets.launchers) }, camera.position));
+    // twice: three.js builds a shadow's shader for the lights of the frame before, and the first has none
+    for (let frame = 0; frame < 2; frame++) {
+      world.reshade();
+      drawAll(renderer, world.scene, camera);
+    }
+    drawAll(renderer, overlay, camera);
+    gun.warm(() => drawAll(renderer, gun.scene, gun.camera));
+    scopeBlur.draw(SCOPE_RADIUS);
+    world.scene.remove(samples);
+    soldier.dispose();
+    props(NOTHING);
+    world.reshade(); // the shadows just drawn are of things that are not there
+    renderer.clear();
+    renderer.render(world.scene, camera); // so the samples are never seen
+  }
+  warm();
+
   return {
     camera,
-    props(snap: Snapshot): void {
-      syncGrenades(snap.grenades.filter((g) => !rockets.flies(g.kind)));
-      rockets.sync(snap.grenades.filter((g) => rockets.flies(g.kind)), performance.now() / 1000);
-      syncBags(snap.bags, performance.now() / 1000);
-      syncItems(snap.thrown);
-      syncPickups(snap.pickups ?? [], performance.now() / 1000);
-      flying = [...snap.grenades, ...snap.thrown.filter((i) => !i.lying)].map((i) => i.pos);
-      lying = [...snap.bags.map((b) => `bag${b.id}`), ...snap.thrown.filter((i) => i.lying).map((i) => `item${i.id}`), ...(snap.pickups ?? []).map((b) => `pickup${b.id}`)].join();
-    },
+    props,
     events(events: MatchEvent[]): void {
       if (document.hidden) return; // nothing is drawn, so effects would only pile up
       for (const e of events) {

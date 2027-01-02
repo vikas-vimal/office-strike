@@ -22,6 +22,8 @@ import { createFrameGate } from './frameGate';
 import { createHud } from './hud';
 import { createInput } from './input';
 import { interpolate } from './interpolation';
+import { bodyNow } from './motion';
+import { createViewClock } from './viewClock';
 import { reconcile } from './prediction';
 import { createRenderer } from './render';
 import { createReveals } from './reveals';
@@ -90,7 +92,7 @@ export async function startGame({ link, name, primary, assets, canvas, gate, onL
   let body: Body | null = null;
   let pending: InputCmd[] = [];
   let snaps: Snapshot[] = [];
-  let receivedAt = 0;
+  const hostClock = createViewClock(VIEW_DELAY_MS);
   let heardAt = performance.now();
   let over = false;
   let stopped = false;
@@ -101,7 +103,7 @@ export async function startGame({ link, name, primary, assets, canvas, gate, onL
   let reloadHeard = -1; // how far into my reload the sounds have been played
   const isGun = (id: string) => weapons.all().some((w) => w.id === id);
 
-  const viewTime = () => (snaps.at(-1)?.timeMs ?? 0) + (performance.now() - receivedAt) - VIEW_DELAY_MS;
+  const viewTime = () => hostClock.at(performance.now());
   const mine = () => snaps.at(-1)?.players.find((p) => p.id === myId);
   const ear = () => ({ x: body?.pos.x ?? 0, z: body?.pos.z ?? 0, yaw: input.look().yaw });
 
@@ -145,7 +147,8 @@ export async function startGame({ link, name, primary, assets, canvas, gate, onL
       if (msg.snap.timeMs <= (snaps.at(-1)?.timeMs ?? -1)) return; // late packet
       const before = mine();
       snaps = [...snaps, msg.snap].slice(-SNAPSHOTS_KEPT);
-      receivedAt = performance.now();
+      const receivedAt = performance.now();
+      hostClock.note(msg.snap.timeMs, receivedAt);
       const me = mine();
       if (!me) return;
       if (me.alive && !before?.alive) input.face(me.yaw || Math.atan2(me.pos.x, me.pos.z)); // spawn looking inwards
@@ -182,6 +185,9 @@ export async function startGame({ link, name, primary, assets, canvas, gate, onL
     link.send({ t: 'input', cmds: pending.slice(-REDUNDANT_CMDS) });
   });
   let last = performance.now();
+  /** my body as it is this moment: the screen is drawn more often, and more evenly, than the game steps */
+  const shownBody = (stood: Body, alive: boolean): Body =>
+    bodyNow(mover, stood, alive && !over ? pending.at(-1) : undefined, loop.pending() + (performance.now() - last) / 1000);
   const ticker = setInterval(() => {
     const now = performance.now();
     loop.advance((now - last) / 1000);
@@ -211,9 +217,10 @@ export async function startGame({ link, name, primary, assets, canvas, gate, onL
         if (pace) audio.step(p.pos, ear(), pace, false);
         strides.set(p.id, { x: p.pos.x, z: p.pos.z, gait: s.gait });
       }
+      const shown = shownBody(body, me.alive);
       const aiming = look.aiming && me.alive && !me.reloading && !body.climb;
       const kind = me.alive && !body.climb ? input.tossing() : '';
-      const eye = bodyPoints(body.pos, body.crouched).eye;
+      const eye = bodyPoints(shown.pos, shown.crouched).eye;
       const toss = kind && me.grenades[kind] && !me.throwWait ? predictAim(grenades.get(kind), eye, aimDir(look), near) : null;
       const wound = me.alive && !body.climb ? input.winding() : '';
       // a thrown item stops at what it hits, so its flight ends where it ends up
@@ -221,7 +228,7 @@ export async function startGame({ link, name, primary, assets, canvas, gate, onL
       const reloadDone = me.alive ? reload.progress(performance.now()) : null;
       if (reloadDone !== null) for (const sound of cuesBetween(reloadFor(me.weapon).sounds, reloadHeard, reloadDone)) audio.foley(sound);
       reloadHeard = reloadDone ?? -1;
-      const view = { toss: toss ?? flick, me: body, yaw: look.yaw, pitch: look.pitch, weapon: me.weapon, aiming, speed, reload: reloadDone, alive: me.alive, climb: me.alive ? (body.climb?.t ?? null) : null };
+      const view = { toss: toss ?? flick, me: shown, yaw: look.yaw, pitch: look.pitch, weapon: me.weapon, aiming, speed, reload: reloadDone, alive: me.alive, climb: me.alive ? (shown.climb?.t ?? null) : null };
       renderer.props(snaps.at(-1)!);
       const loot = me.alive && snaps.at(-1)!.bags.some((b) => inReach(body!.pos, b.pos));
       const sight = renderer.draw(view, players, myId, dt);
@@ -229,7 +236,7 @@ export async function startGame({ link, name, primary, assets, canvas, gate, onL
       nameTag(me.alive && !over ? aimedAt(eye, aimDir(look), players, myId, performance.now()) : null, renderer.camera);
       const sign = me.alive ? ammoSign({ gun: isGun(me.weapon), reloading: me.reloading, ammo: me.ammo, reserve: me.reserve }) : null;
       touch.frame(me);
-      hud.frame(body.pos.x, body.pos.z, look.yaw, { aiming, speed, loot, sight, sign, reloadDone, shooters: reveals.shooters(players, myId, performance.now()), pickups: (snaps.at(-1)!.pickups ?? []).map((b) => b.pos) });
+      hud.frame(shown.pos.x, shown.pos.z, look.yaw, { aiming, speed, loot, sight, sign, reloadDone, shooters: reveals.shooters(players, myId, performance.now()), pickups: (snaps.at(-1)!.pickups ?? []).map((b) => b.pos) });
     }
     requestAnimationFrame(frame);
   };
