@@ -2,6 +2,8 @@
  * Real objects that maps can place. Each has a model in public/assets/models with the same id,
  * and simple boxes for walking and bullets. To add one: bake the model, then add a line here.
  */
+import { VEHICLE_SOLIDS } from './vehicleSolids';
+
 export interface Solid { x: number; z: number; bottom: number; w: number; h: number; d: number }
 /** how a model's paint takes the light, for models that come with a colour picture only */
 export interface Finish { roughness: number; metalness: number }
@@ -9,9 +11,8 @@ export interface PropDef { solids: Solid[]; finish?: Finish }
 
 const box = (w: number, h: number, d: number, x = 0, bottom = 0, z = 0): Solid => ({ x, z, bottom, w, h, d });
 const plain = (w: number, h: number, d: number): PropDef => ({ solids: [box(w, h, d)] });
-/** a low body you can climb onto, and the cabin on top of it */
-const car = (w: number, h: number, d: number): PropDef => ({ solids: [box(w * 0.96, h * 0.58, d * 0.86), box(w * 0.48, h * 0.42, d * 0.8, 0, h * 0.58)] });
-const truck = (w: number, h: number, d: number): PropDef => ({ solids: [box(w * 0.96, h * 0.55, d * 0.82), box(w * 0.34, h * 0.45, d * 0.8, w * 0.14, h * 0.55)] });
+/** a vehicle's boxes follow its model, see scripts/bake-solids.mjs */
+const vehicle = (id: keyof typeof VEHICLE_SOLIDS): PropDef => ({ solids: VEHICLE_SOLIDS[id].map(([x, z, bottom, w, h, d]) => box(w, h, d, x, bottom, z)) });
 
 const GLOSS: Finish = { roughness: 0.22, metalness: 0.55 };
 const WORN: Finish = { roughness: 0.55, metalness: 0.3 };
@@ -19,22 +20,21 @@ const RUSTED: Finish = { roughness: 0.75, metalness: 0.25 };
 const painted = (def: PropDef, finish: Finish): PropDef => ({ ...def, finish });
 
 const LIST = {
-  'car-sedan-white': painted(car(4.6, 1.5, 2), GLOSS),
-  'car-red': painted(car(4.2, 1.27, 1.75), GLOSS),
-  'car-sedan-brown': painted(car(5.3, 1.31, 2.2), GLOSS),
-  'car-wagon': painted(car(4.4, 1.49, 1.75), WORN),
-  'car-crashed': painted(car(4.1, 1.8, 1.9), RUSTED),
-  'car-van-small': plain(4.3, 1.8, 1.8),
-  'truck-rusty': painted(truck(4.8, 1.7, 1.9), RUSTED),
-  'truck-farm': painted(truck(5.2, 1.9, 2.3), WORN),
-  'truck-cargo': painted(plain(6.7, 2.45, 2.7), WORN),
-  'covered-car': car(4.3, 1.4, 1.75),
+  'car-sedan-white': painted(vehicle('car-sedan-white'), GLOSS),
+  'car-red': painted(vehicle('car-red'), GLOSS),
+  'car-sedan-brown': painted(vehicle('car-sedan-brown'), GLOSS),
+  'car-wagon': painted(vehicle('car-wagon'), WORN),
+  'car-crashed': painted(vehicle('car-crashed'), RUSTED),
+  'car-van-small': vehicle('car-van-small'),
+  'truck-rusty': painted(vehicle('truck-rusty'), RUSTED),
+  'truck-farm': painted(vehicle('truck-farm'), WORN),
+  'truck-cargo': painted(vehicle('truck-cargo'), WORN),
+  'covered-car': vehicle('covered-car'),
   excavator: { solids: [box(4.4, 1.2, 2.7, -1), box(2.4, 1.9, 2.3, -1.6, 1.2), box(3.2, 1.4, 0.8, 2.2, 0.6)] },
   barrier: plain(1.54, 0.83, 0.55),
   barrel: plain(0.56, 0.88, 0.56),
   crate: plain(1.3, 0.49, 0.55),
   'cement-bag': plain(0.7, 0.18, 0.47),
-  pipes: plain(1.4, 1.95, 0.33),
   ladder: plain(0.5, 1.33, 0.9),
   generator: plain(0.86, 0.58, 0.65),
   'utility-box': plain(0.58, 1.12, 0.5),

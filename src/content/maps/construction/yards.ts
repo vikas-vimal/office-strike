@@ -23,7 +23,6 @@ function heap(b: Builder, x: number, z: number, radius: number, kind: 'heap' | '
 
 const material: Yard = (b, x, z) => {
   for (const dx of [-5, -3.2, -1.4]) cementStack(b, x + dx, z - 4, 2 + Math.floor(b.random() * 4));
-  for (const dz of [-1, 0.2, 1.4]) b.prop('pipes', x + 5, z + dz);
   b.prop('wooden-pallet', x - 5, z + 3, 1);
   b.prop('wooden-pallet', x - 5, z + 3, 0, 0.14);
   b.prop('barrel', x + 1, z + 3);

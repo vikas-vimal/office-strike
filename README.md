@@ -158,6 +158,10 @@ It cuts `animations.glb` down to the clips the game plays, shrinks textures over
 `scripts/asset-budgets.ts`, and replaces "transmission" glass, which makes the whole scene be drawn a
 second time. `tests/assets.test.ts` fails if a file breaks these rules.
 
+A new or changed vehicle model also needs its walking and bullet boxes made again. Add its id to
+the list in `scripts/bake-solids.mjs`, run `node scripts/bake-solids.mjs`, and use `vehicle('<id>')`
+in `src/content/props.ts`.
+
 ## Hosting on Vercel
 
 The site is static. `api/server.ts` serves room codes over WebSockets and needs Redis (`REDIS_URL`).

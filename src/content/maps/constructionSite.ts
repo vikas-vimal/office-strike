@@ -22,7 +22,7 @@ const cover: ((x: number, z: number) => void)[] = [
   (x, z) => { cementStack(b, x, z, 5); b.prop('barrel', x + 1.2, z); },
   (x, z) => { b.prop('sandbags', x, z); b.prop('sandbags', x, z, 0, 0.34); b.prop('crate', x + 1.8, z, 1); },
   (x, z) => { b.prop('dumpster', x, z, b.pick([0, 1])); b.decorate('planks', x + 2, 0, z, 1, b.random() * 6); },
-  (x, z) => { b.add('brick', x, 0, z, 3.5, 1.2, 0.3); b.prop('pipes', x + 2.6, z); },
+  (x, z) => { b.add('brick', x, 0, z, 3.5, 1.2, 0.3); },
 ];
 
 const CRANES = [[-30, -38], [41, 45]] as const;
