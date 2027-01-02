@@ -1,6 +1,7 @@
 /** Short lived things: tracers, sparks, blood, bullet holes, muzzle flashes, smoke and fireballs. All pooled. */
 import * as THREE from 'three';
 import type { Vec3 } from '../../core/types';
+import { smokePicture } from './smokePuff';
 
 function glow(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -17,6 +18,10 @@ function glow(): THREE.CanvasTexture {
 
 interface Live { object: THREE.Object3D; life: number; max: number; velocity?: THREE.Vector3; gravity?: number; fade?: THREE.Material; alpha?: number; /** how much larger it gets each second, as a share of its size */ grow?: number }
 const MAX_HOLES = 150;
+/** how wide a puff's picture is against the size asked for; its soft rim takes some of it */
+const PUFF_WIDTH = 2.4;
+/** bullet dust is left out past this many short lived things, so a long firefight stays cheap */
+const BUSY = 120;
 
 export function createEffects(scene: THREE.Scene) {
   let live: Live[] = [];
@@ -29,19 +34,19 @@ export function createEffects(scene: THREE.Scene) {
   const sparks = new THREE.MeshBasicMaterial({ color: 0xffd27a });
   const dust = new THREE.MeshBasicMaterial({ color: 0x9a9186 });
   const blood = new THREE.MeshBasicMaterial({ color: 0x9b0f0f });
-  const puff = new THREE.IcosahedronGeometry(0.8, 1);
 
   // the short lived materials are copies of these. They are drawn once at the start and never disposed, so
   // their shaders stay built: a copy that is disposed would otherwise take the shader with it
   const keep = {
     flash: new THREE.SpriteMaterial({ map: flashMap, blending: THREE.AdditiveBlending, depthWrite: false }),
-    smoke: new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }),
+    smoke: new THREE.SpriteMaterial({ map: smokePicture(), transparent: true, depthWrite: false }),
     tracer: new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
   };
   const smokeMaterial = (color: number, opacity: number) => {
     const material = keep.smoke.clone();
     material.color.set(color);
     material.opacity = opacity;
+    material.rotation = Math.random() * 6;
     return material;
   };
   const add = (item: Omit<Live, 'max'>) => {
@@ -59,11 +64,11 @@ export function createEffects(scene: THREE.Scene) {
   };
 
   /** a ball of smoke that swells, drifts and fades */
-  const smoke = (pos: THREE.Vector3, size: number, seconds: number, velocity: THREE.Vector3, color = 0x8a857d, alpha = 0.38, grow = 0.9) => {
+  const smoke = (pos: THREE.Vector3, size: number, seconds: number, velocity: THREE.Vector3, color = 0x8a857d, alpha = 0.5, grow = 0.9) => {
     const material = smokeMaterial(color, alpha);
-    const object = new THREE.Mesh(puff, material);
+    const object = new THREE.Sprite(material);
     object.position.copy(pos);
-    object.scale.setScalar(size / 0.8);
+    object.scale.setScalar(size * PUFF_WIDTH);
     add({ object, fade: material, alpha, life: seconds, velocity, grow });
   };
   /** a ball of fire that swells fast and is gone in a moment */
@@ -79,7 +84,7 @@ export function createEffects(scene: THREE.Scene) {
     samples(): THREE.Object3D[] {
       return [
         new THREE.Sprite(keep.flash),
-        new THREE.Mesh(puff, keep.smoke),
+        new THREE.Sprite(keep.smoke),
         new THREE.Mesh(tracerShape, keep.tracer),
         new THREE.Mesh(chip, sparks),
         new THREE.Mesh(holeShape, holeMaterial),
@@ -125,6 +130,7 @@ export function createEffects(scene: THREE.Scene) {
       if (surface === 'player') return burst(p, n, blood, 14, 2.2);
       burst(p, n, sparks, 6, 4);
       burst(p, n, dust, 8, 1.4);
+      if (live.length < BUSY) smoke(p.clone().addScaledVector(n, 0.08), 0.09, 0.45, n.clone().multiplyScalar(0.5), 0xb3a999, 0.6, 2.5);
       const hole = new THREE.Mesh(holeShape, holeMaterial);
       hole.position.copy(p).addScaledVector(n, 0.006);
       hole.lookAt(p.clone().add(n));
@@ -148,7 +154,7 @@ export function createEffects(scene: THREE.Scene) {
         burst(p, up, dust, 60, 8);
         for (let i = 0; i < 22; i++) {
           const from = p.clone().add(new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.5, Math.random() - 0.5).multiplyScalar(3.5));
-          smoke(from, 0.9 + Math.random() * 1.2, 1.6 + Math.random() * 1.6, new THREE.Vector3((Math.random() - 0.5) * 1.2, 0.8 + Math.random() * 1.2, (Math.random() - 0.5) * 1.2), 0x3d3a36, 0.5, 0.35); // it lasts, so it swells slowly
+          smoke(from, 0.9 + Math.random() * 1.2, 1.6 + Math.random() * 1.6, new THREE.Vector3((Math.random() - 0.5) * 1.2, 0.8 + Math.random() * 1.2, (Math.random() - 0.5) * 1.2), 0x3d3a36, 0.65, 0.35); // it lasts, so it swells slowly
         }
         const burn = new THREE.Mesh(holeShape, holeMaterial);
         burn.rotation.x = -Math.PI / 2;
@@ -162,11 +168,8 @@ export function createEffects(scene: THREE.Scene) {
       burst(p, up, sparks, 40, 9);
       burst(p, up, dust, 50, 5);
       for (let i = 0; i < 10; i++) {
-        const material = smokeMaterial(0x6b655d, 0.4);
-        const object = new THREE.Mesh(puff, material);
-        object.position.copy(p).add(new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.6, Math.random() - 0.5).multiplyScalar(2));
-        object.scale.setScalar(0.5 + Math.random() * 0.8);
-        add({ object, fade: material, alpha: 0.4, life: 0.8 + Math.random(), velocity: new THREE.Vector3(0, 0.9, 0) });
+        const from = p.clone().add(new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.6, Math.random() - 0.5).multiplyScalar(2));
+        smoke(from, 0.4 + Math.random() * 0.6, 0.8 + Math.random(), new THREE.Vector3(0, 0.9, 0), 0x6b655d, 0.55, 0);
       }
       const scorch = new THREE.Mesh(holeShape, holeMaterial);
       scorch.rotation.x = -Math.PI / 2;

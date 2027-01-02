@@ -161,7 +161,8 @@ second time. `tests/assets.test.ts` fails if a file breaks these rules.
 ## Hosting on Vercel
 
 The site is static. `api/server.ts` serves room codes over WebSockets and needs Redis (`REDIS_URL`).
-Deploy with `vercel --prod`. `signal/worker.ts` stays as the Cloudflare version and for local `npm run signal`.
+Deploy with `vercel --prod`. A preview deployment keeps its room codes apart from the live site's.
+Add `?fx=off` to the address to leave out the extra picture effects, to compare. `signal/worker.ts` stays as the Cloudflare version and for local `npm run signal`.
 
 ## Contributing
 

@@ -34,5 +34,7 @@ export const cityTheme: Theme = {
   sun: { color: 0xdfe6ea, strength: 1.1 },
   fog: { color: 0x9ba8a6, near: 60, far: 420 },
   weather: 'rain',
+  grade: { saturation: 0.88, contrast: 1.1, tint: [0.95, 1.01, 1.02] },
+  puddles: ['street'],
   scenery,
 };

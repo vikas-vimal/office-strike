@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { Grade } from '../post/frameFx';
 import type { Look, SkyName } from '../look';
 import type { WeatherName } from '../weather';
 
@@ -14,5 +15,9 @@ export interface Theme {
   fill?: { color: number; strength: number };
   fog: { color: number; near: number; far: number };
   weather: WeatherName;
+  /** the colour mood laid over the finished picture */
+  grade: Grade;
+  /** box kinds that hold rain puddles */
+  puddles?: string[];
   scenery(half: number, look: Look): Scenery;
 }

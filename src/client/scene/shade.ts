@@ -1,17 +1,12 @@
 /** Darkens the foot of every upright surface, where real walls collect dirt and lose light. */
 import type * as THREE from 'three';
+import { patchMaterial, worldAt } from './surface/patch';
 
 export function groundShade<T extends THREE.Material>(material: T): T {
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vGround;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vec4 groundWorld = modelMatrix * vec4(transformed, 1.0);
-        vec3 groundNormal = normalize(mat3(modelMatrix) * objectNormal);
-        vGround = groundNormal.y > 0.5 ? 100.0 : groundWorld.y;`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vGround;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(0.0, 1.4, vGround));');
-  };
+  patchMaterial(material, 'ground-shade', (shader) => {
+    worldAt(shader);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      diffuseColor.rgb *= abs(vWorldUp) > 0.5 ? 1.0 : mix(0.55, 1.0, smoothstep(0.0, 1.4, vWorldAt.y));`);
+  });
   return material;
 }

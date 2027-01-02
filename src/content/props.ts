@@ -3,7 +3,9 @@
  * and simple boxes for walking and bullets. To add one: bake the model, then add a line here.
  */
 export interface Solid { x: number; z: number; bottom: number; w: number; h: number; d: number }
-export interface PropDef { solids: Solid[] }
+/** how a model's paint takes the light, for models that come with a colour picture only */
+export interface Finish { roughness: number; metalness: number }
+export interface PropDef { solids: Solid[]; finish?: Finish }
 
 const box = (w: number, h: number, d: number, x = 0, bottom = 0, z = 0): Solid => ({ x, z, bottom, w, h, d });
 const plain = (w: number, h: number, d: number): PropDef => ({ solids: [box(w, h, d)] });
@@ -11,16 +13,21 @@ const plain = (w: number, h: number, d: number): PropDef => ({ solids: [box(w, h
 const car = (w: number, h: number, d: number): PropDef => ({ solids: [box(w * 0.96, h * 0.58, d * 0.86), box(w * 0.48, h * 0.42, d * 0.8, 0, h * 0.58)] });
 const truck = (w: number, h: number, d: number): PropDef => ({ solids: [box(w * 0.96, h * 0.55, d * 0.82), box(w * 0.34, h * 0.45, d * 0.8, w * 0.14, h * 0.55)] });
 
-export const PROPS = {
-  'car-sedan-white': car(4.6, 1.5, 2),
-  'car-red': car(4.2, 1.27, 1.75),
-  'car-sedan-brown': car(5.3, 1.31, 2.2),
-  'car-wagon': car(4.4, 1.49, 1.75),
-  'car-crashed': car(4.1, 1.8, 1.9),
+const GLOSS: Finish = { roughness: 0.22, metalness: 0.55 };
+const WORN: Finish = { roughness: 0.55, metalness: 0.3 };
+const RUSTED: Finish = { roughness: 0.75, metalness: 0.25 };
+const painted = (def: PropDef, finish: Finish): PropDef => ({ ...def, finish });
+
+const LIST = {
+  'car-sedan-white': painted(car(4.6, 1.5, 2), GLOSS),
+  'car-red': painted(car(4.2, 1.27, 1.75), GLOSS),
+  'car-sedan-brown': painted(car(5.3, 1.31, 2.2), GLOSS),
+  'car-wagon': painted(car(4.4, 1.49, 1.75), WORN),
+  'car-crashed': painted(car(4.1, 1.8, 1.9), RUSTED),
   'car-van-small': plain(4.3, 1.8, 1.8),
-  'truck-rusty': truck(4.8, 1.7, 1.9),
-  'truck-farm': truck(5.2, 1.9, 2.3),
-  'truck-cargo': plain(6.7, 2.45, 2.7),
+  'truck-rusty': painted(truck(4.8, 1.7, 1.9), RUSTED),
+  'truck-farm': painted(truck(5.2, 1.9, 2.3), WORN),
+  'truck-cargo': painted(plain(6.7, 2.45, 2.7), WORN),
   'covered-car': car(4.3, 1.4, 1.75),
   excavator: { solids: [box(4.4, 1.2, 2.7, -1), box(2.4, 1.9, 2.3, -1.6, 1.2), box(3.2, 1.4, 0.8, 2.2, 0.6)] },
   barrier: plain(1.54, 0.83, 0.55),
@@ -38,4 +45,5 @@ export const PROPS = {
   'portable-toilet': plain(1.4, 2.35, 1.35),
   tyre: plain(0.6, 0.6, 0.2),
 } satisfies Record<string, PropDef>;
-export type PropId = keyof typeof PROPS;
+export type PropId = keyof typeof LIST;
+export const PROPS: Record<PropId, PropDef> = LIST;

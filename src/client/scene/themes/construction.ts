@@ -38,5 +38,6 @@ export const constructionTheme: Theme = {
   fill: { color: 0xf0e2cc, strength: 1.7 },
   fog: { color: 0xd4bd98, near: 120, far: 600 },
   weather: 'dust',
+  grade: { saturation: 1.02, contrast: 1.07, tint: [1.04, 1, 0.94] },
   scenery,
 };

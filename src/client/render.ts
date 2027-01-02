@@ -6,6 +6,8 @@ import type { Body, MapDef, MatchEvent, PlayerSnapshot, SightDef, Snapshot, Vec3
 import type { Aim } from '../core/grenades';
 import type { Assets } from './scene/assets';
 import { createEffects } from './scene/effects';
+import { fxOn } from './scene/fx';
+import { createFrameFx } from './scene/post/frameFx';
 import { createGl, fitToCanvas } from './scene/gl';
 import { createLandingMark } from './scene/landingMark';
 import { createThrowArc } from './scene/throwArc';
@@ -18,7 +20,7 @@ import { createViewModel } from './scene/viewModel';
 import { joinedParts } from './scene/merge';
 import { drawAll, NOTHING, rehearsal, shadowSamples, type Props } from './scene/warmUp';
 import type { Look } from './scene/look';
-import { createWorld } from './scene/world';
+import { createWorld, themeOf } from './scene/world';
 
 export const BASE_FOV = 78;
 /** the scope's circle, as a share of the screen's shorter side; #scope in index.html draws its rim there */
@@ -53,6 +55,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: MapDef, assets: A
     gun.scene.environmentIntensity = 0.5;
   }
   const scopeBlur = createScopeBlur(renderer);
+  const frameFx = quality === 'high' && fxOn ? createFrameFx(renderer, themeOf(map).grade) : null;
   const effects = createEffects(world.scene);
   const landing = createLandingMark(world.scene);
   /** drawn last, over the hands */
@@ -134,6 +137,7 @@ export function createRenderer(canvas: HTMLCanvasElement, map: MapDef, assets: A
     drawAll(renderer, overlay, camera);
     gun.warm(() => drawAll(renderer, gun.scene, gun.camera));
     scopeBlur.draw(SCOPE_RADIUS);
+    frameFx?.draw(0);
     world.scene.remove(samples);
     soldier.dispose();
     props(NOTHING);
@@ -162,7 +166,10 @@ export function createRenderer(canvas: HTMLCanvasElement, map: MapDef, assets: A
           // seen to leave the launcher's mouth, though the host fires it from the eye
           const mouth = e.by === myId ? myMuzzle() : (soldiers.get(e.by)?.muzzle() ?? vector(e.pos));
           rockets.launched(vector(e.pos), mouth, performance.now() / 1000);
-          if (e.by === myId) gun.fire();
+          if (e.by === myId) {
+            gun.fire();
+            frameFx?.heat(performance.now() / 1000);
+          }
         } else if (e.type === 'explode') {
           effects.explode(e.pos, e.kind);
         } else if (e.type === 'impact') {
@@ -210,11 +217,13 @@ export function createRenderer(canvas: HTMLCanvasElement, map: MapDef, assets: A
         renderer.render(gun.scene, gun.camera);
       }
       if (view.alive && view.toss) renderer.render(overlay, camera);
+      frameFx?.draw(performance.now() / 1000);
       if (!view.alive || !sight) return null;
       return scoped || gun.sighted() ? sight.kind : null;
     },
     dispose(): void {
       scopeBlur.dispose();
+      frameFx?.dispose();
       renderer.dispose();
     },
   };

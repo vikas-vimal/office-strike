@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { PROPS } from '../../content/props';
+import { PROPS, type PropId } from '../../content/props';
+import { applyFinish } from './finish';
 import { inPlay } from '../../content/throwables';
 import type { ThrowableDef } from '../../core/throwables';
 import { prepareParts, type Part } from './lod';
@@ -190,7 +191,7 @@ export async function loadAssets(onProgress: (fraction: number) => void, maxText
   );
   const [soldier, animations, arms, frag, flash, ...rest] = loaded;
   const guns = Object.fromEntries(gunIds.map((id, i) => [id, prepareGun(rest[i]!.scene, GUNS[id])])) as Record<GunId, Gun>;
-  const props = new Map(await Promise.all(propIds.map(async (id, i) => [id, await prepareParts(rest[gunIds.length + i]!.scene)] as const)));
+  const props = new Map(await Promise.all(propIds.map(async (id, i) => [id, await prepareParts(applyFinish(rest[gunIds.length + i]!.scene, PROPS[id as PropId].finish))] as const)));
   const models = rest.slice(gunIds.length + propIds.length);
   const items = Object.fromEntries(inPlay.all().map((t) => {
     const raw = t.model ? models[modelled.indexOf(t)]!.scene : block(t);

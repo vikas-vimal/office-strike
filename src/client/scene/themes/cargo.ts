@@ -37,5 +37,6 @@ export const cargoTheme: Theme = {
   fill: { color: 0xdbe4ee, strength: 1.7 },
   fog: { color: 0xb7cbdc, near: 200, far: 800 },
   weather: 'clear',
+  grade: { saturation: 1.08, contrast: 1.07, tint: [0.98, 1, 1.03] },
   scenery,
 };

@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Box, MapDef, Vec3 } from '../../core/types';
+import { buildContactShadows } from './contactShadows';
 import { buildDecor } from './decor';
+import { fxOn } from './fx';
+import { createPuddles } from './surface/puddles';
+import { surfaceVariation } from './surface/variation';
 import { createFill } from './fill';
 import type { Look } from './look';
 import type { Part } from './lod';
@@ -99,14 +103,16 @@ function containerTrim(b: Box): THREE.BufferGeometry[] {
   return out;
 }
 
-function buildMap(map: MapDef, look: Look, high: boolean): THREE.Group {
+function buildMap(map: MapDef, look: Look, high: boolean, wet?: (kind: string, material: THREE.Material) => void): THREE.Group {
   const table = styles(look);
-  for (const { material } of Object.values(table)) {
+  for (const [kind, { material }] of Object.entries(table)) {
     // weak computers skip the bump and shading pictures
     if (!high) {
       material.normalMap = material.aoMap = null;
     }
     groundShade(material);
+    if (high && fxOn) surfaceVariation(material);
+    wet?.(kind, material);
   }
   const batches = new Map<string, THREE.BufferGeometry[]>();
   const trim: THREE.BufferGeometry[] = [];
@@ -143,7 +149,11 @@ export function createWorld(map: MapDef, look: Look, models: Map<string, Part[]>
   mergeStatic(scenery.object);
   const weather = high ? weathers[theme.weather]?.() : undefined;
   const objects = buildObjects(map, models, high);
-  scene.add(objects.object, buildMap(map, look, high), scenery.object, buildDecor(map.decor ?? [], look));
+  const fx = high && fxOn;
+  const puddles = fx && theme.puddles ? createPuddles(map.boxes, half) : undefined;
+  const wet = puddles && ((kind: string, material: THREE.Material) => { if (theme.puddles!.includes(kind)) puddles(material); });
+  if (fx) scene.add(buildContactShadows(map.props ?? [], models));
+  scene.add(objects.object, buildMap(map, look, high, wet), scenery.object, buildDecor(map.decor ?? [], look));
   if (weather) scene.add(weather.object);
   // with no sky to reflect, metal looks black, so weak computers get dull paint instead
   if (!high) {
@@ -164,6 +174,7 @@ export function createWorld(map: MapDef, look: Look, models: Map<string, Part[]>
   sun.castShadow = high;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
+  sun.shadow.radius = fxOn ? 2.5 : 1; // how soft the edge of a shadow is, in shadow map points
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
   sun.shadow.autoUpdate = false; // drawn again only when it would look different

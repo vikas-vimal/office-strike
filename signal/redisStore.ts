@@ -1,9 +1,9 @@
 import { createClient } from 'redis';
 import { HOST_GRACE_S, HOST_TTL_S, LIMIT_WINDOW_S, MAX_PEERS, PEER_TTL_S, type RoomStore, UNUSED_ROOM_S } from './store.js';
 
-const key = (code: string, part: 'token' | 'host' | 'peers') => `room:${code}:${part}`;
-
-export async function redisStore(url: string, now: () => number = Date.now): Promise<RoomStore & { quit(): Promise<void> }> {
+/** `space` goes before every key and channel name, so that a preview never sees the live site's rooms */
+export async function redisStore(url: string, now: () => number = Date.now, space = ''): Promise<RoomStore & { quit(): Promise<void> }> {
+  const key = (code: string, part: 'token' | 'host' | 'peers') => `${space}room:${code}:${part}`;
   const db = createClient({ url });
   // a subscribed connection cannot run other commands
   const sub = db.duplicate();
@@ -49,20 +49,20 @@ export async function redisStore(url: string, now: () => number = Date.now): Pro
       return 'full';
     },
     removePeer: async (code, id) => void (await db.zRem(key(code, 'peers'), id)),
-    publish: async (channel, text) => void (await db.publish(channel, text)),
+    publish: async (channel, text) => void (await db.publish(space + channel, text)),
     async subscribe(channel, listener) {
-      await sub.subscribe(channel, listener);
-      return () => sub.unsubscribe(channel, listener);
+      await sub.subscribe(space + channel, listener);
+      return () => sub.unsubscribe(space + channel, listener);
     },
     async take(name, limit) {
-      const counter = `limit:${name}`;
+      const counter = `${space}limit:${name}`;
       const count = await db.incr(counter);
       if (count === 1) await db.expire(counter, LIMIT_WINDOW_S);
       if (count <= limit) return true;
       await db.decr(counter);
       return false;
     },
-    giveBack: async (name) => void (await db.decr(`limit:${name}`)),
+    giveBack: async (name) => void (await db.decr(`${space}limit:${name}`)),
     quit: async () => void (await Promise.all([db.quit(), sub.quit()])),
   };
 }
