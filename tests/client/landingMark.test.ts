@@ -83,7 +83,7 @@ describe('the circle where a throw lands', () => {
     expect(high).toBeLessThan(radius); // flat against it, not standing out like a post
   });
 
-  it.each([8, 15, 30, 45])('still reads as a circle %i m away', (metres) => {
+  it.each([8, 15, 30, 45])('lies flat on the surface, and is as wide to the eye, %i m away', (metres) => {
     const { mark, size, facing } = setup();
     const toss = onFloor(metres);
     mark.show(toss, eye);
@@ -91,10 +91,8 @@ describe('the circle where a throw lands', () => {
     const { radius } = size(spot, UP);
     expect(radius / metres).toBeGreaterThan(0.038); // as wide to the eye far away as near
     expect(radius).toBeLessThan(3);
-    const { normal, roundness, off, flatness } = facing(spot);
-    // a ring flat on the floor is a thin line from a standing eye, so it leans towards the eye, a little
-    expect(roundness).toBeGreaterThan(0.38);
-    expect(normal.y).toBeGreaterThan(0.9); // and still looks to be lying there
+    const { normal, off, flatness } = facing(spot);
+    expect(normal.y).toBeCloseTo(1, 4); // the surface says which way it faces, not the eye
     expect(off).toBeLessThan(0.1);
     expect(flatness).toBeLessThan(0.01); // one flat circle: nothing stands up from it
   });
@@ -109,11 +107,18 @@ describe('the circle where a throw lands', () => {
     expect(high - low).toBeLessThan(0.05);
   });
 
-  it('is drawn over everything, so it never sinks into the floor or flickers', () => {
+  it('is solid where it can be seen, and only faint where something is in front of it', () => {
     const { mark, shown } = setup();
     mark.show(onFloor(15), eye);
+    const materials: THREE.MeshBasicMaterial[] = [];
     shown()[0]!.traverse((o) => {
-      if (o instanceof THREE.Mesh) expect((o.material as THREE.Material).depthTest).toBe(false);
+      if (o instanceof THREE.Mesh) materials.push(o.material as THREE.MeshBasicMaterial);
     });
+    expect(materials).toHaveLength(2);
+    const [solid, ghost] = materials as [THREE.MeshBasicMaterial, THREE.MeshBasicMaterial];
+    expect([solid.depthTest, solid.depthFunc, solid.opacity]).toEqual([true, THREE.LessEqualDepth, 1]);
+    expect([ghost.depthTest, ghost.depthFunc]).toEqual([true, THREE.GreaterDepth]); // draws only what is hidden
+    expect(ghost.opacity).toBeLessThan(0.35);
+    for (const m of materials) expect(m.depthWrite).toBe(false);
   });
 });
